@@ -962,6 +962,209 @@ export type Database = {
           }
         ]
       }
+      housing_settings: {
+        Row: {
+          client_id: number
+          brokerage_pct: number
+          purchase_costs_pct: number
+          interest_monthly: number
+          insurance_monthly: number
+          ltv_max: number
+          max_installment_gross_pct: number
+          max_term_months: number
+          gross_income_monthly: number
+          partner_net_income_monthly: number
+          partner_contribution_monthly: number
+          invest_contribution_pct: number
+          housing_contribution_pct: number
+          net_worth_basis: string
+          down_payment_source: string
+          condo_iptu_fixed_monthly: number
+          condo_iptu_pct_annual: number
+          reserve_months: number
+          invested_target_pct: number
+          investment_return_annual: number
+          current_home_appreciation_annual: number
+          target_home_appreciation_annual: number
+          inflation_annual: number
+          car_depreciation_annual: number
+          fgts_return_annual: number
+          fgts_deposit_pct_gross: number
+          current_debt_amortization_monthly: number
+          contribution_window_months: number
+          salary_cagr_years: number
+          outlier_tx_threshold: number
+          outlier_month_factor: number
+          use_fgts: boolean
+          consider_raises: boolean
+          salary_growth_mode: string
+          salary_growth_annual: number
+          ignore_outliers: boolean
+          payoff_deadline: string
+          condo_iptu_mode: string
+          spending_stat: string
+          outlier_rule: string
+          housing_category_ids: number[]
+          target_price: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: number
+          brokerage_pct?: number
+          purchase_costs_pct?: number
+          interest_monthly?: number
+          insurance_monthly?: number
+          ltv_max?: number
+          max_installment_gross_pct?: number
+          max_term_months?: number
+          gross_income_monthly?: number
+          partner_net_income_monthly?: number
+          partner_contribution_monthly?: number
+          invest_contribution_pct?: number
+          housing_contribution_pct?: number
+          net_worth_basis?: string
+          down_payment_source?: string
+          condo_iptu_fixed_monthly?: number
+          condo_iptu_pct_annual?: number
+          reserve_months?: number
+          invested_target_pct?: number
+          investment_return_annual?: number
+          current_home_appreciation_annual?: number
+          target_home_appreciation_annual?: number
+          inflation_annual?: number
+          car_depreciation_annual?: number
+          fgts_return_annual?: number
+          fgts_deposit_pct_gross?: number
+          current_debt_amortization_monthly?: number
+          contribution_window_months?: number
+          salary_cagr_years?: number
+          outlier_tx_threshold?: number
+          outlier_month_factor?: number
+          use_fgts?: boolean
+          consider_raises?: boolean
+          salary_growth_mode?: string
+          salary_growth_annual?: number
+          ignore_outliers?: boolean
+          payoff_deadline?: string
+          condo_iptu_mode?: string
+          spending_stat?: string
+          outlier_rule?: string
+          housing_category_ids?: number[]
+          target_price?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: number
+          brokerage_pct?: number
+          purchase_costs_pct?: number
+          interest_monthly?: number
+          insurance_monthly?: number
+          ltv_max?: number
+          max_installment_gross_pct?: number
+          max_term_months?: number
+          gross_income_monthly?: number
+          partner_net_income_monthly?: number
+          partner_contribution_monthly?: number
+          invest_contribution_pct?: number
+          housing_contribution_pct?: number
+          net_worth_basis?: string
+          down_payment_source?: string
+          condo_iptu_fixed_monthly?: number
+          condo_iptu_pct_annual?: number
+          reserve_months?: number
+          invested_target_pct?: number
+          investment_return_annual?: number
+          current_home_appreciation_annual?: number
+          target_home_appreciation_annual?: number
+          inflation_annual?: number
+          car_depreciation_annual?: number
+          fgts_return_annual?: number
+          fgts_deposit_pct_gross?: number
+          current_debt_amortization_monthly?: number
+          contribution_window_months?: number
+          salary_cagr_years?: number
+          outlier_tx_threshold?: number
+          outlier_month_factor?: number
+          use_fgts?: boolean
+          consider_raises?: boolean
+          salary_growth_mode?: string
+          salary_growth_annual?: number
+          ignore_outliers?: boolean
+          payoff_deadline?: string
+          condo_iptu_mode?: string
+          spending_stat?: string
+          outlier_rule?: string
+          housing_category_ids?: number[]
+          target_price?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "housing_settings_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          }
+        ]
+      }
+      housing_snapshot: {
+        Row: {
+          housing_snapshot_id: number
+          client_id: number
+          snapshot_date: string
+          invested_total: number
+          liquid_reserve: number
+          current_home_value: number
+          current_home_debt: number
+          car_value: number
+          fgts_balance: number
+          house_fund: number
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          housing_snapshot_id?: number
+          client_id: number
+          snapshot_date: string
+          invested_total: number
+          liquid_reserve: number
+          current_home_value: number
+          current_home_debt: number
+          car_value: number
+          fgts_balance: number
+          house_fund: number
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          housing_snapshot_id?: number
+          client_id?: number
+          snapshot_date?: string
+          invested_total?: number
+          liquid_reserve?: number
+          current_home_value?: number
+          current_home_debt?: number
+          car_value?: number
+          fgts_balance?: number
+          house_fund?: number
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "housing_snapshot_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          }
+        ]
+      }
     }
     Views: {
       [_ in never]: never

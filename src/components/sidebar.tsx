@@ -21,6 +21,7 @@ import {
   Waypoints,
   Target,
   CalendarRange,
+  KeyRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +52,7 @@ const NAV: NavItem[] = [
     children: [
       { label: "Imóveis", href: "/real-estate", icon: Home },
       { label: "Veículos", href: "/vehicles", icon: Car },
+      { label: "Próximo imóvel", href: "/next-home", icon: KeyRound },
     ],
   },
   { label: "Passivos", href: "/liabilities", icon: CreditCard },
