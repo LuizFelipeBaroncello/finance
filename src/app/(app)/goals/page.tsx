@@ -1,3 +1,4 @@
+import { currentYearMonth } from "@/lib/dates"
 import { createClient } from "@/lib/supabase/server"
 import { PageHeader } from "@/components/page-header"
 import { GoalsClient } from "./components/goals-client"
@@ -20,10 +21,10 @@ type RawTx = {
 type PeriodType = "quarter" | "semester" | "year"
 
 function computeMonthRange(monthParam: string | undefined) {
-  const today = new Date()
+  const today = currentYearMonth()
   const ok = monthParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam)
-  const yyyy = ok ? Number(monthParam!.slice(0, 4)) : today.getFullYear()
-  const monthIndex = ok ? Number(monthParam!.slice(5, 7)) - 1 : today.getMonth()
+  const yyyy = ok ? Number(monthParam!.slice(0, 4)) : today.year
+  const monthIndex = ok ? Number(monthParam!.slice(5, 7)) - 1 : today.month - 1
   const mm = String(monthIndex + 1).padStart(2, "0")
   const lastDay = new Date(yyyy, monthIndex + 1, 0).getDate()
   return {
@@ -81,19 +82,20 @@ export default async function GoalsPage({
 
   const monthRange = computeMonthRange(params.month)
 
-  const today = new Date()
+  const today = currentYearMonth()
+  const todayMonthIndex = today.month - 1
   const periodType: PeriodType =
     params.period === "quarter" || params.period === "semester" || params.period === "year"
       ? params.period
       : "quarter"
   const year = params.year && /^\d{4}$/.test(params.year)
     ? Number(params.year)
-    : today.getFullYear()
+    : today.year
   const defaultPidx =
     periodType === "quarter"
-      ? Math.floor(today.getMonth() / 3) + 1
+      ? Math.floor(todayMonthIndex / 3) + 1
       : periodType === "semester"
-        ? today.getMonth() < 6 ? 1 : 2
+        ? todayMonthIndex < 6 ? 1 : 2
         : null
   const pidx = periodType === "year"
     ? null

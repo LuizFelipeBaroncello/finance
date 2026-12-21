@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPluggyClient } from "@/lib/pluggy/client";
 import { dateWindow, mapPluggyTransaction } from "@/lib/pluggy/map";
 import { classifyRows } from "@/lib/transactions/classifier";
+import { isCardBillPayment } from "@/lib/transactions/rules";
 import type { BankSource, ParsedRow } from "@/lib/transactions/types";
 
 const ALLOWED_DAYS = new Set([1, 2, 3, 5, 8, 13, 21, 30]);
@@ -44,20 +45,26 @@ export async function POST(req: Request) {
     for (const pa of pluggyAccounts) {
       const isCredit = pa.type === "CREDIT";
       const transactions = await pluggy.fetchAllTransactions(pa.id, { dateFrom: from });
-      const rows: ParsedRow[] = transactions.map((tx) => {
-        const mapped = mapPluggyTransaction({
-          description: tx.description,
-          amount: tx.amount,
-          type: tx.type === "CREDIT" ? "CREDIT" : "DEBIT",
-          date: tx.date instanceof Date ? tx.date.toISOString() : String(tx.date),
-        });
-        return {
-          date: mapped.date,
-          description: mapped.description,
-          amount: mapped.rawAmount, // mantém sinal para gravar
-          rawAmount: mapped.rawAmount,
-        };
-      });
+      const rows: ParsedRow[] = transactions
+        .map((tx) => {
+          const mapped = mapPluggyTransaction(
+            {
+              description: tx.description,
+              amount: tx.amount,
+              type: tx.type === "CREDIT" ? "CREDIT" : "DEBIT",
+              date: tx.date instanceof Date ? tx.date.toISOString() : String(tx.date),
+            },
+            isCredit,
+          );
+          return {
+            date: mapped.date,
+            description: mapped.description,
+            amount: mapped.amount,
+            rawAmount: mapped.rawAmount,
+          };
+        })
+        // Mesmo filtro do CSV do cartão: o pagamento da fatura não é gasto.
+        .filter((row) => !(isCredit && isCardBillPayment(row.description)));
 
       if (rows.length === 0) continue;
 
@@ -71,7 +78,9 @@ export async function POST(req: Request) {
             account_id: accountId,
             date: row.date,
             description: row.description,
-            amount: row.rawAmount,
+            // Valor sempre positivo; o tipo (debit/credit/transfer) carrega o
+            // sentido, como nas transações confirmadas desde abr/2026.
+            amount: row.amount,
             type: row.suggestedType,
             is_provisional: true,
           })
