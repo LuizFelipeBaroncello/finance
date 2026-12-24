@@ -8,11 +8,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { dateWindow } from "@/lib/pluggy/map"
 import { AccountForm } from "./components/account-form"
+import { PluggyConnections } from "./components/pluggy-connections"
 
 export default async function AccountsPage() {
   const supabase = await createClient()
-  const [{ data: accounts }, { data: institutions }] = await Promise.all([
+  const [{ data: accounts }, { data: institutions }, { data: connections }] = await Promise.all([
     supabase
       .from("account")
       .select("account_id, account_name, description, institution_id, institution(name)")
@@ -20,6 +22,10 @@ export default async function AccountsPage() {
     supabase
       .from("institution")
       .select("institution_id, name")
+      .order("name"),
+    supabase
+      .from("pluggy_account")
+      .select("pluggy_account_id, account_id, name, type, number, last_synced_at")
       .order("name"),
   ])
 
@@ -66,6 +72,11 @@ export default async function AccountsPage() {
           </TableBody>
         </Table>
       </div>
+      <PluggyConnections
+        connections={connections ?? []}
+        accounts={accounts ?? []}
+        defaultImportFrom={dateWindow(30).from}
+      />
     </div>
   )
 }

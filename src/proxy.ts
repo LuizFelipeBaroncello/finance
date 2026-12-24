@@ -1,7 +1,13 @@
 import { updateSession } from "@/lib/supabase/middleware";
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  // Chamado pelo Pluggy, sem sessão: a rota valida a assinatura. O redirect para
+  // /login contaria como falha de entrega.
+  if (request.nextUrl.pathname === "/api/pluggy/webhook") {
+    return NextResponse.next();
+  }
+
   request.headers.set("x-pathname", request.nextUrl.pathname);
 
   const response = await updateSession(request);

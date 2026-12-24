@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getPluggyClient } from "@/lib/pluggy/client";
-import { dateWindow, mapPluggyTransaction } from "@/lib/pluggy/map";
-import { classifyRows } from "@/lib/transactions/classifier";
-import type { BankSource, ParsedRow } from "@/lib/transactions/types";
+import { dateWindow } from "@/lib/pluggy/map";
+import { registerItem } from "@/lib/pluggy/register";
+import { backfillAccount, errorMessage } from "@/lib/pluggy/staging";
 
 const ALLOWED_DAYS = new Set([1, 2, 3, 5, 8, 13, 21, 30]);
 
@@ -32,70 +33,36 @@ export async function POST(req: Request) {
     );
   }
 
-  const { from } = dateWindow(days);
+  // A gravação em staging usa a service_role, então a posse da conta é conferida aqui.
+  const { data: account } = await supabase
+    .from("account")
+    .select("account_id")
+    .eq("account_id", accountId)
+    .maybeSingle();
+  if (!account) {
+    return NextResponse.json({ error: "Conta de destino não encontrada" }, { status: 404 });
+  }
+
   let inserted = 0;
-  const errors: string[] = [];
-
   try {
+    const admin = createAdminClient();
     const pluggy = getPluggyClient();
-    const accountsResp = await pluggy.fetchAccounts(itemId);
-    const pluggyAccounts = accountsResp.results ?? [];
-
-    for (const pa of pluggyAccounts) {
-      const isCredit = pa.type === "CREDIT";
-      const transactions = await pluggy.fetchAllTransactions(pa.id, { dateFrom: from });
-      const rows: ParsedRow[] = transactions.map((tx) => {
-        const mapped = mapPluggyTransaction({
-          description: tx.description,
-          amount: tx.amount,
-          type: tx.type === "CREDIT" ? "CREDIT" : "DEBIT",
-          date: tx.date instanceof Date ? tx.date.toISOString() : String(tx.date),
-        });
-        return {
-          date: mapped.date,
-          description: mapped.description,
-          amount: mapped.rawAmount, // mantém sinal para gravar
-          rawAmount: mapped.rawAmount,
-        };
-      });
-
-      if (rows.length === 0) continue;
-
-      const source: BankSource = isCredit ? "nubank_credit" : "nubank_debit";
-      const classified = await classifyRows(rows, source, accountId);
-
-      for (const row of classified) {
-        const { data: tx, error: insErr } = await supabase
-          .from("transaction")
-          .insert({
-            account_id: accountId,
-            date: row.date,
-            description: row.description,
-            amount: row.rawAmount,
-            type: row.suggestedType,
-            is_provisional: true,
-          })
-          .select("trans_id")
-          .single();
-        if (insErr || !tx) {
-          errors.push(`${row.description}: ${insErr?.message ?? "insert falhou"}`);
-          continue;
-        }
-        if (row.suggestedCategoryId != null) {
-          const { error: linkErr } = await supabase
-            .from("re_category_transaction")
-            .insert({ trans_id: tx.trans_id, category_id: row.suggestedCategoryId });
-          if (linkErr) errors.push(`${row.description}: categoria ${linkErr.message}`);
-        }
-        inserted += 1;
-      }
+    const links = await registerItem(supabase, pluggy, {
+      itemId,
+      userId: user.id,
+      importFrom: dateWindow(days).from,
+      defaultAccountId: accountId,
+    });
+    for (const link of links) {
+      const result = await backfillAccount(admin, pluggy, link);
+      inserted += result.inserted;
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Falha ao sincronizar com Pluggy";
-    return NextResponse.json({ inserted, errors, error: message }, { status: 500 });
+    console.error("[pluggy sync]", errorMessage(err));
+    return NextResponse.json({ inserted, error: errorMessage(err) }, { status: 500 });
   }
 
   revalidatePath("/transactions");
   revalidatePath("/transactions/review");
-  return NextResponse.json({ inserted, errors });
+  return NextResponse.json({ inserted });
 }

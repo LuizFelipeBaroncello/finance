@@ -10,6 +10,11 @@ import type {
 type Rule = { rule_id: number; pattern: string; category_id: number };
 type AccountKeywords = { account_id: number; transfer_keywords: string[] };
 
+export type ClassificationContext = {
+  rules: Rule[];
+  accounts: { account_id: number; transfer_keywords: string[] | null }[];
+};
+
 function isCreditSource(source: BankSource): boolean {
   return source === "nubank_credit" || source === "bradesco_credit";
 }
@@ -44,8 +49,19 @@ export async function classifyRows(
     supabase.from("account").select("account_id, transfer_keywords"),
   ]);
 
-  const rules: Rule[] = rulesData ?? [];
-  const otherAccounts: AccountKeywords[] = (accountsData ?? [])
+  return classifyRowsWith(rows, source, targetAccountId, {
+    rules: rulesData ?? [],
+    accounts: accountsData ?? [],
+  });
+}
+
+export function classifyRowsWith<T extends ParsedRow>(
+  rows: T[],
+  source: BankSource,
+  targetAccountId: number,
+  { rules, accounts }: ClassificationContext,
+): (T & ClassifiedRow)[] {
+  const otherAccounts: AccountKeywords[] = accounts
     .filter((a) => a.account_id !== targetAccountId)
     .map((a) => ({
       account_id: a.account_id,
@@ -54,7 +70,7 @@ export async function classifyRows(
 
   const credit = isCreditSource(source);
 
-  return rows.map((row): ClassifiedRow => {
+  return rows.map((row): T & ClassifiedRow => {
     const isTransferToOwn = otherAccounts.some((a) =>
       matchesAnyKeyword(row.description, a.transfer_keywords),
     );
