@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { afterLogin } from "@/lib/after-login";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -40,7 +41,8 @@ export async function updateSession(request: NextRequest) {
   const authPages = ["/login", "/register", "/forgot-password"];
   if (user && authPages.includes(pathname)) {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = afterLogin(url.searchParams.get("next"));
+    url.search = "";
     return NextResponse.redirect(url);
   }
 
@@ -52,6 +54,10 @@ export async function updateSession(request: NextRequest) {
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    // Quem estava na interface nova volta para ela depois de entrar.
+    if (pathname === "/new" || pathname.startsWith("/new/")) {
+      url.searchParams.set("next", pathname);
+    }
     return NextResponse.redirect(url);
   }
 

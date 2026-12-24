@@ -1,0 +1,265 @@
+/* Tema da interface nova (/new). Tudo é prefixado com `n-` para não tocar nas
+   telas antigas, que continuam com os tokens do shadcn em globals.css. */
+
+@theme {
+  --color-n-bg: #e8eaf2;
+  --color-n-card: #ffffff;
+  --color-n-sunk: #f2f3f8;
+  --color-n-line: #e2e4ee;
+  --color-n-ink: #14151e;
+  --color-n-ink-2: #585b6e;
+  --color-n-ink-3: #8b8ea1;
+  --color-n-night: #1a1b27;
+  --color-n-night-2: #2a2c3d;
+  --color-n-accent: #4334e6;
+  --color-n-accent-soft: #e5e2fd;
+  --color-n-lilac: #dcd7f8;
+  --color-n-mint: #c9f2d2;
+  --color-n-sky: #d5e7ff;
+  --color-n-peach: #ffe1cf;
+  --color-n-good: #0d7a42;
+  --color-n-bad: #c22f2a;
+  --color-n-warn: #b8480a;
+  --color-n-orange: #f47230;
+
+  --shadow-n-float: 0 10px 30px -8px rgb(20 21 30 / 0.35);
+  --ease-n: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  /* O fundo do documento aparece no overscroll do iPhone. */
+  :root:has(.fl-new) {
+    color-scheme: light;
+    background: var(--color-n-bg);
+  }
+  :root:has(.fl-new) body {
+    background: var(--color-n-bg);
+    color: var(--color-n-ink);
+  }
+  .fl-new {
+    font-family: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+    color: var(--color-n-ink);
+    letter-spacing: -0.011em;
+  }
+  .fl-new * {
+    border-color: var(--color-n-line);
+  }
+  .fl-new button,
+  .fl-new a {
+    touch-action: manipulation;
+  }
+  .fl-new button:not(:disabled),
+  .fl-new [role="button"] {
+    cursor: pointer;
+  }
+  .fl-new :focus-visible {
+    outline: 2px solid var(--color-n-accent);
+    outline-offset: 2px;
+  }
+  /* Abaixo de 16px o Safari do iPhone dá zoom ao focar o campo. */
+  .fl-new input,
+  .fl-new select,
+  .fl-new textarea {
+    font-size: 16px;
+  }
+  .fl-new input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    text-align: left;
+  }
+  .fl-new input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
+@layer components {
+  /* Respiro para a barra de navegação flutuante + indicador de início. */
+  .n-page {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-bottom: calc(6.75rem + env(safe-area-inset-bottom) * 0.6);
+  }
+  .n-nav {
+    bottom: calc(0.625rem + env(safe-area-inset-bottom) * 0.6);
+  }
+  .n-above-nav {
+    bottom: calc(5.75rem + env(safe-area-inset-bottom) * 0.6);
+  }
+  @media (min-width: 1024px) {
+    .n-page {
+      padding: 1.25rem 1.5rem 3rem 17.5rem;
+    }
+    .n-above-nav {
+      bottom: 1.5rem;
+      left: 16rem;
+    }
+  }
+
+  .n-scroll-x {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .n-scroll-x::-webkit-scrollbar {
+    display: none;
+  }
+
+  .n-range {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 2.25rem;
+    background: transparent;
+    touch-action: pan-y;
+  }
+  .n-range::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 99px;
+    background: linear-gradient(to right, var(--c) var(--v), var(--color-n-sunk) var(--v));
+  }
+  .n-range::-moz-range-track {
+    height: 8px;
+    border-radius: 99px;
+    background: linear-gradient(to right, var(--c) var(--v), var(--color-n-sunk) var(--v));
+  }
+  .n-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -10px;
+    border-radius: 99px;
+    border: 4px solid white;
+    background: var(--c);
+    box-shadow: 0 1px 6px rgb(20 21 30 / 0.3);
+  }
+  .n-range::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 99px;
+    border: 4px solid white;
+    background: var(--c);
+    box-shadow: 0 1px 6px rgb(20 21 30 / 0.3);
+  }
+
+  .n-enter {
+    animation: n-enter 0.32s var(--ease-n) backwards;
+  }
+  @keyframes n-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .n-skeleton {
+    background: linear-gradient(
+      100deg,
+      rgb(20 21 30 / 0.06) 40%,
+      rgb(20 21 30 / 0.02) 50%,
+      rgb(20 21 30 / 0.06) 60%
+    );
+    background-size: 200% 100%;
+    animation: n-shimmer 1.4s linear infinite;
+  }
+  @keyframes n-shimmer {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
+
+  /* Folha: sobe de baixo no celular, vira diálogo central no desktop. */
+  .n-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(20 21 30 / 0.45);
+    opacity: calc(1 - var(--drawer-swipe-progress, 0));
+    transition: opacity 0.3s var(--ease-n);
+  }
+  .n-backdrop[data-swiping] {
+    transition-duration: 0s;
+  }
+  .n-backdrop[data-starting-style],
+  .n-backdrop[data-ending-style] {
+    opacity: 0;
+  }
+  .n-viewport {
+    position: fixed;
+    inset: 0;
+    z-index: 61;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    /* --kb é a altura do teclado do iOS, que cobre elementos fixos. */
+    padding-bottom: var(--kb, 0px);
+  }
+  .n-sheet {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 34rem;
+    max-height: calc(100dvh - var(--kb, 0px) - env(safe-area-inset-top) - 1.5rem);
+    border-radius: 28px 28px 0 0;
+    background: var(--color-n-card);
+    outline: none;
+    transform: translateY(var(--drawer-swipe-movement-y, 0px));
+    transition: transform 0.38s var(--ease-n);
+  }
+  .n-sheet[data-swiping] {
+    transition-duration: 0s;
+    user-select: none;
+  }
+  .n-sheet[data-starting-style],
+  .n-sheet[data-ending-style] {
+    transform: translateY(100%);
+  }
+  .n-sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem 1.25rem 1.25rem;
+  }
+  .n-sheet-foot {
+    padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom) * 0.7);
+  }
+  @media (min-width: 768px) {
+    .n-viewport {
+      align-items: center;
+      padding: 2rem;
+    }
+    .n-sheet {
+      border-radius: 28px;
+      max-height: calc(100dvh - 4rem);
+    }
+    .n-sheet[data-starting-style],
+    .n-sheet[data-ending-style] {
+      transform: translateY(12px) scale(0.98);
+      opacity: 0;
+    }
+    .n-sheet {
+      transition:
+        transform 0.24s var(--ease-n),
+        opacity 0.2s linear;
+    }
+    .n-grip {
+      visibility: hidden;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .n-enter,
+    .n-skeleton {
+      animation: none;
+    }
+    .n-sheet,
+    .n-backdrop {
+      transition-duration: 0.01s;
+    }
+  }
+}
