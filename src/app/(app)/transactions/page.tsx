@@ -1,3 +1,4 @@
+import { currentYearMonth, lastDayOfMonth } from "@/lib/dates"
 import { createClient } from "@/lib/supabase/server"
 import { PageHeader } from "@/components/page-header"
 import {
@@ -43,10 +44,10 @@ export default async function TransactionsPage({
   const supabase = await createClient()
 
   const params = await searchParams
-  const now = new Date()
-  const yyyy = now.getFullYear()
-  const mm = String(now.getMonth() + 1).padStart(2, "0")
-  const lastDay = new Date(yyyy, now.getMonth() + 1, 0).getDate()
+  // Mês corrente no horário de Brasília (o servidor roda em UTC).
+  const { year: yyyy, month: currentMonth } = currentYearMonth()
+  const mm = String(currentMonth).padStart(2, "0")
+  const lastDay = lastDayOfMonth(yyyy, currentMonth)
   const startDate = params.startDate ?? `${yyyy}-${mm}-01`
   const endDate = params.endDate ?? `${yyyy}-${mm}-${String(lastDay).padStart(2, "0")}`
 

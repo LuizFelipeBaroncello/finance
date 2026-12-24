@@ -1,5 +1,6 @@
 "use client"
 
+import { todayInAppTz } from "@/lib/dates"
 import { useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -46,7 +47,9 @@ interface TransactionFormProps {
 // timestamp (e.g. "2026-05-11T00:00:00+00:00") is silently rejected and the
 // field renders empty. Normalize whatever the DB returns to a date-only string.
 function toDateInputValue(date: string | undefined): string {
-  if (!date) return new Date().toISOString().split("T")[0]
+  // Hoje no horário de Brasília; toISOString() devolvia o dia UTC, então
+  // depois das 21h a transação nova nascia com a data de amanhã.
+  if (!date) return todayInAppTz()
   return date.slice(0, 10)
 }
 

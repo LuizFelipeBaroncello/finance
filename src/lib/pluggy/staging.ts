@@ -2,6 +2,7 @@ import type { PluggyClient, Transaction } from "pluggy-sdk";
 import type { AdminClient } from "@/lib/supabase/admin";
 import type { Tables } from "@/lib/supabase/types";
 import { classifyRowsWith } from "@/lib/transactions/classifier";
+import { isCardBillPayment } from "@/lib/transactions/rules";
 import type { BankSource } from "@/lib/transactions/types";
 import { mapPluggyTransaction } from "./map";
 
@@ -28,14 +29,17 @@ export function errorMessage(err: unknown): string {
   return String(err);
 }
 
-function toRow(tx: Transaction) {
-  const mapped = mapPluggyTransaction({
-    description: tx.description,
-    // Compra internacional: `amount` vem na moeda original.
-    amount: tx.amountInAccountCurrency ?? tx.amount,
-    type: tx.type === "CREDIT" ? "CREDIT" : "DEBIT",
-    date: tx.date instanceof Date ? tx.date.toISOString() : String(tx.date),
-  });
+function toRow(tx: Transaction, isCreditCard: boolean) {
+  const mapped = mapPluggyTransaction(
+    {
+      description: tx.description,
+      // Compra internacional: `amount` vem na moeda original.
+      amount: tx.amountInAccountCurrency ?? tx.amount,
+      type: tx.type === "CREDIT" ? "CREDIT" : "DEBIT",
+      date: tx.date instanceof Date ? tx.date.toISOString() : String(tx.date),
+    },
+    isCreditCard,
+  );
   return { id: tx.id, ...mapped };
 }
 
@@ -49,7 +53,12 @@ export async function stageTransactions(
     throw new Error("Conta do Pluggy sem conta de destino.");
   }
 
-  const rows = transactions.map(toRow).filter((r) => r.date >= link.import_from);
+  const isCreditCard = link.type === "CREDIT";
+  const rows = transactions
+    .map((tx) => toRow(tx, isCreditCard))
+    .filter((r) => r.date >= link.import_from)
+    // Mesmo filtro do CSV do cartão: o pagamento da fatura não é gasto.
+    .filter((r) => !(isCreditCard && isCardBillPayment(r.description)));
 
   const [rules, accounts] = await Promise.all([
     admin
@@ -66,7 +75,7 @@ export async function stageTransactions(
   if (loadError) throw loadError;
 
   // Só escolhe entre as regras de cartão e as de conta; não é o banco de origem.
-  const source: BankSource = link.type === "CREDIT" ? "nubank_credit" : "nubank_debit";
+  const source: BankSource = isCreditCard ? "nubank_credit" : "nubank_debit";
   const classified = classifyRowsWith(rows, source, link.account_id, {
     rules: rules.data ?? [],
     accounts: accounts.data ?? [],
@@ -78,7 +87,8 @@ export async function stageTransactions(
       id: r.id,
       date: r.date,
       description: r.description,
-      amount: Number(r.rawAmount.toFixed(2)),
+      // Valor sempre positivo; o tipo (debit/credit/transfer) carrega o sentido.
+      amount: Number(r.amount.toFixed(2)),
       type: r.suggestedType,
       category_id: r.suggestedCategoryId,
     })),

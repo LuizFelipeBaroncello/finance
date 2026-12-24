@@ -10,8 +10,12 @@ export default defineConfig({
     },
   },
   test: {
-    // src/lib/pluggy/map.test.ts usa node:test (rode com `node --test`), fica fora do Vitest.
-    include: ["src/lib/housing/**/*.test.ts", "src/lib/pluggy/**/*.test.ts", "src/app/api/**/*.test.ts"],
-    exclude: ["src/lib/pluggy/map.test.ts"],
+    include: [
+      "src/app/api/**/*.test.ts",
+      "src/lib/housing/**/*.test.ts",
+      "src/lib/dates.test.ts",
+      "src/lib/pluggy/**/*.test.ts",
+      "src/lib/transactions/**/*.test.ts",
+    ],
   },
 })

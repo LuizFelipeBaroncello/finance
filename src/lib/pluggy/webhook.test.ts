@@ -76,7 +76,10 @@ describe("handleEvent", () => {
   it("grava em staging as transações criadas, classificadas pelas regras do cliente", async () => {
     const { admin, rpc, calls } = fakeAdmin({
       pluggy_account: [LINK],
-      classification_rule: [{ rule_id: 1, pattern: "mercado", category_id: 7 }],
+      classification_rule: [
+        { rule_id: 1, pattern: "merc", category_id: 6, priority: 0 },
+        { rule_id: 2, pattern: "mercado", category_id: 7, priority: 0 },
+      ],
       account: [{ account_id: 11, transfer_keywords: ["pix joao"] }],
     })
     const pluggy = fakePluggy([
@@ -93,15 +96,32 @@ describe("handleEvent", () => {
     expect(rpc).toHaveBeenCalledWith("stage_pluggy_transactions", {
       p_pluggy_account_id: "pa-1",
       p_rows: [
-        { id: "t-1", date: "2026-12-10", description: "MERCADO", amount: -10.5, type: "debit", category_id: 7 },
+        { id: "t-1", date: "2026-12-10", description: "MERCADO", amount: 10.5, type: "debit", category_id: 7 },
         { id: "t-2", date: "2026-12-10", description: "PIX JOAO", amount: 5, type: "transfer", category_id: null },
-        { id: "t-3", date: "2026-12-10", description: "STORE US", amount: -54.32, type: "debit", category_id: null },
+        { id: "t-3", date: "2026-12-10", description: "STORE US", amount: 54.32, type: "debit", category_id: null },
       ],
     })
     // A service_role ignora RLS: sem este filtro, regras de outro cliente vazariam.
     for (const table of ["classification_rule", "account"]) {
       expect(calls).toContainEqual({ table, method: "eq", args: ["client_id", 2] })
     }
+  })
+
+  it("no cartão, estorno é receita, o pagamento da fatura fica de fora e a data é a de Brasília", async () => {
+    const { admin, rpc } = fakeAdmin({ pluggy_account: [{ ...LINK, type: "CREDIT" }] })
+    const pluggy = fakePluggy([
+      tx({ id: "t-1", description: "LOJA", date: new Date("2026-12-11T01:00:00Z") }),
+      tx({ id: "t-2", description: "ESTORNO LOJA", type: "CREDIT", amount: -30 }),
+      tx({ id: "t-3", description: "Pagamento recebido", type: "CREDIT", amount: -900 }),
+    ])
+    expect(await run(admin, pluggy, event({}))).toBe("processed")
+    expect(rpc).toHaveBeenCalledWith("stage_pluggy_transactions", {
+      p_pluggy_account_id: "pa-1",
+      p_rows: [
+        { id: "t-1", date: "2026-12-10", description: "LOJA", amount: 10.5, type: "debit", category_id: null },
+        { id: "t-2", date: "2026-12-10", description: "ESTORNO LOJA", amount: 30, type: "credit", category_id: null },
+      ],
+    })
   })
 
   it("busca por id as transações atualizadas", async () => {

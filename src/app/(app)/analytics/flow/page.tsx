@@ -1,3 +1,4 @@
+import { currentYearMonth } from "@/lib/dates"
 import { createClient } from "@/lib/supabase/server"
 import { PeriodFilter } from "../components/period-filter"
 import { FlowDashboard } from "./components/flow-dashboard"
@@ -81,7 +82,7 @@ export default async function AnalyticsFlowPage({
   searchParams: Promise<{ startDate?: string; endDate?: string }>
 }) {
   const params = await searchParams
-  const yyyy = new Date().getFullYear()
+  const yyyy = currentYearMonth().year
   const startDate = params.startDate ?? `${yyyy}-01-01`
   const endDate = params.endDate ?? `${yyyy}-12-31`
 

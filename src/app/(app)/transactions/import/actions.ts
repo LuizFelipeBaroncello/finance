@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { saveRuleForPattern } from "@/lib/transactions/save-rule";
 import { classifyRows } from "@/lib/transactions/classifier";
 import { parseCsvContent } from "@/lib/transactions/parsers";
 import { extractBradescoCreditCsv } from "@/lib/transactions/parsers/pdf";
@@ -226,11 +227,11 @@ export async function createRuleFromRow(
     .single();
   if (catErr || !category) return { error: catErr?.message ?? "Categoria não encontrada" };
 
-  const { error } = await supabase.from("classification_rule").insert({
+  const result = await saveRuleForPattern(supabase, {
     pattern,
-    category_id: categoryId,
-    client_id: category.client_id,
+    categoryId,
+    clientId: category.client_id,
   });
-  if (error) return { error: error.message };
+  if (result.error) return { error: result.error };
   return {};
 }
