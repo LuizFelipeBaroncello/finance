@@ -1,5 +1,6 @@
 "use server";
 
+import { afterLogin } from "@/lib/after-login";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
@@ -15,7 +16,7 @@ export async function login(formData: FormData) {
     return { error: error.message };
   }
 
-  redirect("/dashboard");
+  redirect(afterLogin(String(formData.get("next") ?? "")));
 }
 
 export async function register(formData: FormData) {

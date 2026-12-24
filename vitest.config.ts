@@ -12,7 +12,9 @@ export default defineConfig({
   test: {
     include: [
       "src/app/api/**/*.test.ts",
+      "src/app/new/**/*.test.ts",
       "src/lib/housing/**/*.test.ts",
+      "src/lib/after-login.test.ts",
       "src/lib/dates.test.ts",
       "src/lib/pluggy/**/*.test.ts",
       "src/lib/transactions/**/*.test.ts",
