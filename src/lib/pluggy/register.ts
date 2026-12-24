@@ -4,6 +4,21 @@ import { LINK_COLUMNS, type PluggyAccountLink, type PluggyApi } from "./staging"
 
 type SessionClient = SupabaseClient<Database, "finance">;
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * O widget do app grava o id do usuário em `clientUserId`. Já o Meu Pluggy grava
+ * o e-mail da conta de lá, que pode não ser o do login daqui: nesse caso não dá
+ * para comparar, e quem prova o acesso é o próprio Item ID.
+ */
+export function belongsToAnotherUser(
+  clientUserId: string | null | undefined,
+  userId: string,
+): boolean {
+  if (!clientUserId || !UUID.test(clientUserId)) return false;
+  return clientUserId.toLowerCase() !== userId.toLowerCase();
+}
+
 /**
  * Registra as contas de um item do Pluggy para o usuário logado (via RLS) e
  * devolve os vínculos. Um vínculo existente mantém a conta de destino dele.
@@ -20,7 +35,7 @@ export async function registerItem(
   },
 ): Promise<PluggyAccountLink[]> {
   const item = await pluggy.fetchItem(opts.itemId);
-  if (item.clientUserId && item.clientUserId !== opts.userId) {
+  if (belongsToAnotherUser(item.clientUserId, opts.userId)) {
     throw new Error("Este item do Pluggy pertence a outro usuário.");
   }
 
