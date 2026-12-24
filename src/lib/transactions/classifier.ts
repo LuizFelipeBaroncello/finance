@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { findMatchingRule, normalizeText, sortRules, suggestTypeFromAmount } from "./rules";
 import type {
   BankSource,
   ClassifiedRow,
@@ -7,26 +8,12 @@ import type {
   TransactionKind,
 } from "./types";
 
-type Rule = { rule_id: number; pattern: string; category_id: number };
+type Rule = { rule_id: number; pattern: string; category_id: number; priority: number | null };
 type AccountKeywords = { account_id: number; transfer_keywords: string[] };
 
-function isCreditSource(source: BankSource): boolean {
-  return source === "nubank_credit" || source === "bradesco_credit";
-}
-
 function matchesAnyKeyword(description: string, keywords: string[]): boolean {
-  const lower = description.toLowerCase();
-  return keywords.some((kw) => kw && lower.includes(kw.toLowerCase()));
-}
-
-function findRule(description: string, rules: Rule[]): Rule | null {
-  const lower = description.toLowerCase();
-  for (const rule of rules) {
-    if (rule.pattern && lower.includes(rule.pattern.toLowerCase())) {
-      return rule;
-    }
-  }
-  return null;
+  const text = normalizeText(description);
+  return keywords.some((kw) => kw && text.includes(normalizeText(kw)));
 }
 
 export async function classifyRows(
@@ -44,15 +31,13 @@ export async function classifyRows(
     supabase.from("account").select("account_id, transfer_keywords"),
   ]);
 
-  const rules: Rule[] = rulesData ?? [];
+  const rules: Rule[] = sortRules(rulesData ?? []);
   const otherAccounts: AccountKeywords[] = (accountsData ?? [])
     .filter((a) => a.account_id !== targetAccountId)
     .map((a) => ({
       account_id: a.account_id,
       transfer_keywords: a.transfer_keywords ?? [],
     }));
-
-  const credit = isCreditSource(source);
 
   return rows.map((row): ClassifiedRow => {
     const isTransferToOwn = otherAccounts.some((a) =>
@@ -69,13 +54,9 @@ export async function classifyRows(
       };
     }
 
-    const suggestedType: TransactionKind = credit
-      ? "debit"
-      : row.rawAmount > 0
-        ? "credit"
-        : "debit";
+    const suggestedType: TransactionKind = suggestTypeFromAmount(source, row.rawAmount);
 
-    const rule = findRule(row.description, rules);
+    const rule = findMatchingRule(row.description, rules);
     if (rule) {
       return {
         ...row,
@@ -115,7 +96,7 @@ export async function classifyExistingRows(
     supabase.from("account").select("account_id, transfer_keywords"),
   ]);
 
-  const rules: Rule[] = rulesData ?? [];
+  const rules: Rule[] = sortRules(rulesData ?? []);
   const allAccounts: AccountKeywords[] = (accountsData ?? []).map((a) => ({
     account_id: a.account_id,
     transfer_keywords: a.transfer_keywords ?? [],
@@ -137,7 +118,7 @@ export async function classifyExistingRows(
       };
     }
 
-    const rule = findRule(row.description, rules);
+    const rule = findMatchingRule(row.description, rules);
     if (rule) {
       return {
         ...row,

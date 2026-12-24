@@ -75,7 +75,18 @@ export function RuleForm({ rule, categories, triggerLabel }: RuleFormProps) {
 
   return (
     <div className="flex items-center gap-2">
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          // Ao reabrir, volta para a categoria salva; antes a escolha de uma
+          // edição cancelada continuava no formulário.
+          if (next) {
+            setCategoryId(rule?.category_id != null ? String(rule.category_id) : "")
+            setError(null)
+          }
+          setOpen(next)
+        }}
+      >
         <DialogTrigger
           render={<Button variant={isEditing ? "outline" : "default"} size="sm" />}
         >

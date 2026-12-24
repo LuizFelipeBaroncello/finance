@@ -18,12 +18,13 @@ export async function createTransaction(formData: FormData) {
   if (error) return { error: error.message }
 
   if (categoryIds.length > 0 && transaction) {
-    await supabase.from("re_category_transaction").insert(
+    const { error: catErr } = await supabase.from("re_category_transaction").insert(
       categoryIds.map(catId => ({
         trans_id: transaction.trans_id,
         category_id: Number(catId),
       }))
     )
+    if (catErr) return { error: `Transação salva, mas a categoria falhou: ${catErr.message}` }
   }
 
   revalidatePath("/transactions")
@@ -44,15 +45,19 @@ export async function updateTransaction(id: number, formData: FormData) {
 
   if (error) return { error: error.message }
 
-  // Atualiza categorias: deleta as antigas e insere as novas
-  await supabase.from("re_category_transaction").delete().eq("trans_id", id)
+  // Atualiza categorias: deleta as antigas e insere as novas. Antes os erros
+  // eram ignorados e a tela fechava como se tivesse salvo, com a transação
+  // podendo ficar sem categoria.
+  const { error: delErr } = await supabase.from("re_category_transaction").delete().eq("trans_id", id)
+  if (delErr) return { error: `Categoria não atualizada: ${delErr.message}` }
   if (categoryIds.length > 0) {
-    await supabase.from("re_category_transaction").insert(
+    const { error: insErr } = await supabase.from("re_category_transaction").insert(
       categoryIds.map(catId => ({
         trans_id: id,
         category_id: Number(catId),
       }))
     )
+    if (insErr) return { error: `Categoria não atualizada: ${insErr.message}` }
   }
 
   revalidatePath("/transactions")

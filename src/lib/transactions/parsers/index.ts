@@ -14,8 +14,14 @@ function ddmmyyyyToIso(d: string): string {
   return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
 }
 
-function parseAmount(raw: string): number {
-  return Number(raw.replace(",", "."));
+// Aceita "123.45" (CSV do Nubank) e "1.234,56" (formato brasileiro, Bradesco).
+// Antes só trocava a primeira vírgula, então "1.234,56" virava NaN.
+export function parseAmount(raw: string): number {
+  const value = raw.trim().replace(/\s|R\$/g, "");
+  if (value.includes(",")) {
+    return Number(value.replace(/\./g, "").replace(",", "."));
+  }
+  return Number(value);
 }
 
 function parseNubankCredit(content: string): ParsedRow[] {

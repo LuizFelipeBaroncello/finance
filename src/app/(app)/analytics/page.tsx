@@ -1,3 +1,4 @@
+import { currentYearMonth } from "@/lib/dates"
 import { createClient } from "@/lib/supabase/server"
 import { PeriodFilter } from "./components/period-filter"
 import { AnalyticsDashboard } from "./components/analytics-dashboard"
@@ -56,8 +57,7 @@ export default async function AnalyticsPage({
   }>
 }) {
   const params = await searchParams
-  const today = new Date()
-  const yyyy = today.getFullYear()
+  const { year: yyyy, month: currentMonth } = currentYearMonth()
 
   let startDate: string
   let endDate: string
@@ -68,7 +68,7 @@ export default async function AnalyticsPage({
   } else if (params.period) {
     // Compatibilidade com URLs antigas
     const year = parseInt(params.year ?? String(yyyy))
-    const month = parseInt(params.month ?? String(today.getMonth() + 1))
+    const month = parseInt(params.month ?? String(currentMonth))
     const range = legacyDateRange(params.period, year, month)
     startDate = range.startDate
     endDate = range.endDate
