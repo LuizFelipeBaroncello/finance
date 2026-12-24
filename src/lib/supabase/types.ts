@@ -1165,12 +1165,104 @@ export type Database = {
           }
         ]
       }
+      pluggy_account: {
+        Row: {
+          pluggy_account_id: string
+          item_id: string
+          client_id: number
+          account_id: number | null
+          name: string
+          type: string
+          number: string | null
+          import_from: string
+          last_synced_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          pluggy_account_id: string
+          item_id: string
+          client_id: number
+          account_id?: number | null
+          name: string
+          type: string
+          number?: string | null
+          import_from: string
+          last_synced_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          pluggy_account_id?: string
+          item_id?: string
+          client_id?: number
+          account_id?: number | null
+          name?: string
+          type?: string
+          number?: string | null
+          import_from?: string
+          last_synced_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pluggy_account_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "pluggy_account_account_id_fkey"
+            columns: ["account_id"]
+            referencedRelation: "account"
+            referencedColumns: ["account_id"]
+          }
+        ]
+      }
+      pluggy_webhook_event: {
+        Row: {
+          event_id: string
+          event: string
+          payload: Json
+          status: string
+          error: string | null
+          received_at: string
+          last_attempt_at: string | null
+        }
+        Insert: {
+          event_id: string
+          event: string
+          payload: Json
+          status?: string
+          error?: string | null
+          received_at?: string
+          last_attempt_at?: string | null
+        }
+        Update: {
+          event_id?: string
+          event?: string
+          payload?: Json
+          status?: string
+          error?: string | null
+          received_at?: string
+          last_attempt_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      stage_pluggy_transactions: {
+        Args: { p_pluggy_account_id: string; p_rows: Json }
+        Returns: { inserted: number; updated: number }[]
+      }
+      discard_pluggy_transactions: {
+        Args: { p_pluggy_account_id: string; p_ids: string[] }
+        Returns: number
+      }
     }
     Enums: {
       transaction_type: "debit" | "credit" | "transfer"

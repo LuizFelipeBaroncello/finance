@@ -11,6 +11,11 @@ import type {
 type Rule = { rule_id: number; pattern: string; category_id: number; priority: number | null };
 type AccountKeywords = { account_id: number; transfer_keywords: string[] };
 
+export type ClassificationContext = {
+  rules: Rule[];
+  accounts: { account_id: number; transfer_keywords: string[] | null }[];
+};
+
 function matchesAnyKeyword(description: string, keywords: string[]): boolean {
   const text = normalizeText(description);
   return keywords.some((kw) => kw && text.includes(normalizeText(kw)));
@@ -31,15 +36,27 @@ export async function classifyRows(
     supabase.from("account").select("account_id, transfer_keywords"),
   ]);
 
-  const rules: Rule[] = sortRules(rulesData ?? []);
-  const otherAccounts: AccountKeywords[] = (accountsData ?? [])
+  return classifyRowsWith(rows, source, targetAccountId, {
+    rules: rulesData ?? [],
+    accounts: accountsData ?? [],
+  });
+}
+
+export function classifyRowsWith<T extends ParsedRow>(
+  rows: T[],
+  source: BankSource,
+  targetAccountId: number,
+  context: ClassificationContext,
+): (T & ClassifiedRow)[] {
+  const rules = sortRules(context.rules);
+  const otherAccounts: AccountKeywords[] = context.accounts
     .filter((a) => a.account_id !== targetAccountId)
     .map((a) => ({
       account_id: a.account_id,
       transfer_keywords: a.transfer_keywords ?? [],
     }));
 
-  return rows.map((row): ClassifiedRow => {
+  return rows.map((row): T & ClassifiedRow => {
     const isTransferToOwn = otherAccounts.some((a) =>
       matchesAnyKeyword(row.description, a.transfer_keywords),
     );

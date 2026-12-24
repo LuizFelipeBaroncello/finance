@@ -3,10 +3,15 @@ import { defineConfig } from "vitest/config"
 
 export default defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // O Next resolve "server-only" no build; fora dele o pacote não existe.
+      "server-only": fileURLToPath(new URL("./src/test/empty.ts", import.meta.url)),
+    },
   },
   test: {
     include: [
+      "src/app/api/**/*.test.ts",
       "src/lib/housing/**/*.test.ts",
       "src/lib/dates.test.ts",
       "src/lib/pluggy/**/*.test.ts",
