@@ -113,7 +113,7 @@ export function ReviewItem({
                 onClick={() => picker.show(true)}
                 className={cn(
                   "inline-flex h-10 min-w-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium transition active:scale-[0.97]",
-                  state === "pending" ? "bg-n-night text-white" : "bg-n-sunk hover:bg-n-line",
+                  state === "pending" ? "bg-n-solid text-n-on-solid" : "bg-n-sunk hover:bg-n-line",
                 )}
               >
                 <span className="truncate">
@@ -257,7 +257,7 @@ function EditRow({
               aria-label="Texto da regra"
               value={pattern}
               onChange={(e) => setPattern(e.target.value)}
-              className="bg-white"
+              className="bg-n-card"
             />
             <Button tone="accent" disabled={pending || !pattern.trim()} onClick={createRule}>
               Criar regra
@@ -294,7 +294,7 @@ export function ReviewBar({
   ].filter(Boolean);
   // Fora do <main>: a animação de entrada dele deslocaria um elemento fixo.
   return createPortal(
-    <div className="n-above-nav pointer-events-none fixed inset-x-0 z-30 px-4 lg:pl-[17rem]">
+    <div className="n-above-nav pointer-events-none fixed inset-x-0 z-30 px-4 lg:pl-[calc(var(--n-side)+2rem)]">
       <div className="pointer-events-auto mx-auto flex max-w-md flex-col items-center gap-2 rounded-[30px] bg-n-card p-2 shadow-n-float">
         {pendingCount > 0 && (
           <p className="pt-1 text-[13px] text-n-ink-2">

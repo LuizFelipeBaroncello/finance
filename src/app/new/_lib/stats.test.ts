@@ -75,9 +75,10 @@ describe("dinheiro", () => {
   });
   it("escreve valores", () => {
     expect(brl(-1234.5)).toBe("−R$ 1.234,50");
-    expect(compact(12_400)).toBe("12,4 mil");
-    expect(compact(850.4)).toBe("850");
-    expect(compact(999_600)).toBe("1 mi");
+    expect(compact(12_400)).toBe("R$ 12,4\u00a0mil");
+    expect(compact(850.4)).toBe("R$ 850");
+    expect(compact(-850)).toBe("−R$ 850");
+    expect(compact(999_600)).toBe("R$ 1\u00a0mi");
     expect(percent(0.0735)).toBe("7,4%");
     expect(percent(0.426)).toBe("43%");
   });

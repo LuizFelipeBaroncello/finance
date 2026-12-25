@@ -6,6 +6,7 @@ import { findRuleIdsWithPattern, saveRuleForPattern } from "@/lib/transactions/s
 import type { ProvisionalRow } from "@/lib/transactions/types";
 import type { FreeSpendingPlan } from "../_lib/free-spending";
 import type { PeriodGoal } from "../_lib/goals";
+import type { Period } from "../_lib/periods";
 import type { Kind, Tx } from "../_lib/types";
 import { toast } from "../_ui/toast";
 import { db, must, ok, pool } from "./db";
@@ -274,7 +275,11 @@ export async function saveTargets(qc: QueryClient, targets: Map<number, number>)
   );
 }
 
-export function savePeriodGoal(qc: QueryClient, id: number | null, goal: Omit<PeriodGoal, "id">) {
+export function savePeriodGoal(
+  qc: QueryClient,
+  id: number | null,
+  goal: Omit<PeriodGoal, "id" | "results">,
+) {
   return saveRow(qc, "period_goal", id, {
     macro_category_id: goal.macroId,
     category_id: goal.categoryId,
@@ -283,5 +288,38 @@ export function savePeriodGoal(qc: QueryClient, id: number | null, goal: Omit<Pe
     period_index: goal.index,
     kind: goal.kind,
     amount: goal.amount,
+    description: goal.description.trim() || null,
   });
+}
+
+/** Marca a meta como atingida ou não em um período; null volta a "em aberto". */
+export async function saveGoalResult(
+  qc: QueryClient,
+  goalId: number,
+  { year, index }: Period,
+  achieved: boolean | null,
+) {
+  await qc.cancelQueries({ queryKey: keys.periodGoals });
+  qc.setQueryData<PeriodGoal[]>(keys.periodGoals, (list) =>
+    list?.map((g) => {
+      if (g.id !== goalId) return g;
+      const others = g.results.filter((r) => r.year !== year || r.index !== index);
+      return { ...g, results: achieved === null ? others : [...others, { year, index, achieved }] };
+    }),
+  );
+  const table = db().from("period_goal_result");
+  await ok(
+    achieved === null
+      ? table.delete().eq("period_goal_id", goalId).eq("year", year).eq("period_index", index)
+      : table.upsert(
+          {
+            period_goal_id: goalId,
+            year,
+            period_index: index,
+            achieved,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "period_goal_id,year,period_index" },
+        ),
+  );
 }

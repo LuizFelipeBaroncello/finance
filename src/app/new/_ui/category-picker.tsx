@@ -104,7 +104,7 @@ export function CategoryPicker({
               >
                 <CategoryTile name={c.name} color={g.color} className="size-10" />
                 <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                {on && <Check className="mr-1 size-5 text-n-accent" strokeWidth={2.5} />}
+                {on && <Check className="mr-1 size-5 text-n-accent-ink" strokeWidth={2.5} />}
               </button>
             );
           })}

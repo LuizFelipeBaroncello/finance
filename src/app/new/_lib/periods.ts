@@ -67,6 +67,25 @@ export function periodShort(p: Period): string {
   return String(p.year);
 }
 
+const PARAM_LETTER = { quarter: "T", semester: "S" } as const;
+
+/** Forma curta para endereços: "2026-03", "2026-T1", "2026-S2", "2026". */
+export function periodParam(p: Period): string {
+  if (p.unit === "year") return String(p.year);
+  if (p.unit === "month") return `${p.year}-${pad(p.index)}`;
+  return `${p.year}-${PARAM_LETTER[p.unit]}${p.index}`;
+}
+
+export function parsePeriod(param: string | null): Period | null {
+  const m = /^(\d{4})(?:-(?:(0[1-9]|1[0-2])|T([1-4])|S([12])))?$/.exec(param ?? "");
+  if (!m) return null;
+  const [, year, month, quarter, semester] = m;
+  if (month) return { unit: "month", year: Number(year), index: Number(month) };
+  if (quarter) return { unit: "quarter", year: Number(year), index: Number(quarter) };
+  if (semester) return { unit: "semester", year: Number(year), index: Number(semester) };
+  return { unit: "year", year: Number(year), index: 1 };
+}
+
 /**
  * Trecho do período `before` comparável com `period`: se `period` ainda está em
  * curso, corta no mesmo número de dias, para não comparar meio mês com um inteiro.

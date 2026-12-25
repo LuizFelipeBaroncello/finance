@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { elapsedShare, goalProgress, goalsFor, type PeriodGoal } from "./goals";
+import { elapsedShare, goalProgress, goalsFor, resultIn, type PeriodGoal } from "./goals";
 import type { Category, Tx } from "./types";
 
 const goal = (p: Partial<PeriodGoal>): PeriodGoal => ({
@@ -11,6 +11,8 @@ const goal = (p: Partial<PeriodGoal>): PeriodGoal => ({
   index: null,
   kind: "cap",
   amount: 100,
+  description: "",
+  results: [],
   ...p,
 });
 const t4 = { unit: "quarter", year: 2026, index: 4 } as const;
@@ -26,6 +28,27 @@ describe("goalsFor", () => {
   it("teto e alvo do mesmo item convivem; outras unidades ficam de fora", () => {
     const list = [goal({ id: 1 }), goal({ id: 2, kind: "target" }), goal({ id: 3, unit: "year" })];
     expect(goalsFor(list, t4).map((g) => g.id)).toEqual([1, 2]);
+  });
+  it("metas só com descrição não se substituem", () => {
+    const free = { macroId: null, amount: null };
+    const list = [
+      goal({ id: 1, ...free, description: "Quitar o cartão" }),
+      goal({ id: 2, ...free, description: "Abrir uma poupança" }),
+      goal({ id: 3, ...free, description: "Só no T3", year: 2026, index: 3 }),
+    ];
+    expect(goalsFor(list, t4).map((g) => g.id)).toEqual([1, 2]);
+  });
+  it("sem ano mas com índice vale só naquele trimestre, em qualquer ano", () => {
+    expect(goalsFor([goal({ index: 3 })], t4)).toEqual([]);
+    expect(goalsFor([goal({ index: 4 })], t4)).toHaveLength(1);
+  });
+});
+
+describe("resultIn", () => {
+  it("a meta que se repete é marcada período a período", () => {
+    const g = goal({ results: [{ year: 2026, index: 3, achieved: false }] });
+    expect(resultIn(g, { ...t4, index: 3 })).toBe(false);
+    expect(resultIn(g, t4)).toBeNull();
   });
 });
 
@@ -54,6 +77,15 @@ describe("goalProgress", () => {
     expect(macro.done).toBe(60);
     expect(cat.ratio).toBe(2);
     expect(income.ratio).toBe(0.9);
+  });
+  it("sem valor ou sem categoria não há percentual", () => {
+    const [free, open] = goalProgress(
+      [goal({ macroId: null, amount: 500, description: "x" }), goal({ amount: null })],
+      txs,
+      categories,
+    );
+    expect(free).toMatchObject({ done: 0, ratio: null });
+    expect(open).toMatchObject({ done: 60, ratio: null });
   });
 });
 

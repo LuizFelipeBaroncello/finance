@@ -99,8 +99,14 @@ export function SubTabs({
   items: { href: string; label: string }[];
 }) {
   return (
-    <nav aria-label={label} className="n-scroll-x -mx-4 mb-3 px-4 lg:mx-0 lg:mb-4 lg:px-0">
-      <div className="flex w-max min-w-full gap-1 rounded-full bg-n-card p-1 lg:min-w-0">
+    <nav aria-label={label} className="mb-3 lg:mb-4">
+      {/* Muitas abas viram duas linhas no celular: rolando de lado, sumiam. */}
+      <div
+        className={cn(
+          "gap-1 bg-n-card p-1 lg:flex lg:w-max lg:rounded-full",
+          items.length > 4 ? "grid grid-cols-3 rounded-3xl" : "flex rounded-full",
+        )}
+      >
         {items.map((i) => {
           const active = i.href === current;
           return (
@@ -109,8 +115,8 @@ export function SubTabs({
               href={i.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "grid h-10 flex-1 place-items-center whitespace-nowrap rounded-full px-3 text-[14px] font-medium transition lg:px-4",
-                active ? "bg-n-night text-white" : "text-n-ink-2 hover:text-n-ink",
+                "grid h-10 min-w-0 flex-1 place-items-center whitespace-nowrap rounded-full px-2 text-[14px] font-medium transition lg:flex-none lg:px-4",
+                active ? "bg-n-solid text-n-on-solid" : "text-n-ink-2 hover:text-n-ink",
               )}
             >
               {i.label}
@@ -125,7 +131,7 @@ export function SubTabs({
 /* ── Período ────────────────────────────────────────────────────────────── */
 
 /** Extrato e análises andam juntos: trocar o mês em um vale para o outro. */
-const periodStore = createStore<Period | null>(null);
+export const periodStore = createStore<Period | null>(null);
 
 export function usePeriod(): [Period, (p: Period) => void] {
   const stored = periodStore.use();
@@ -247,7 +253,7 @@ function PeriodSheet({
               aria-pressed={selected}
               className={cn(
                 "h-12 rounded-2xl text-[15px] font-medium transition active:scale-[0.97]",
-                selected ? "bg-n-night text-white" : "bg-n-sunk hover:bg-n-line",
+                selected ? "bg-n-solid text-n-on-solid" : "bg-n-sunk hover:bg-n-line",
                 !selected && samePeriod(o, now) && "ring-2 ring-n-accent",
               )}
             >

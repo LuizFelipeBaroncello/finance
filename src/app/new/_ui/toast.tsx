@@ -30,9 +30,9 @@ export function Toasts() {
           className="n-enter flex max-w-md items-center gap-2.5 rounded-2xl bg-n-night px-4 py-3 text-[15px] text-white shadow-n-float"
         >
           {t.tone === "ok" ? (
-            <Check className="size-4 shrink-0 text-n-mint" strokeWidth={3} />
+            <Check className="size-4 shrink-0 text-[#8fe3a8]" strokeWidth={3} />
           ) : (
-            <TriangleAlert className="size-4 shrink-0 text-n-peach" />
+            <TriangleAlert className="size-4 shrink-0 text-[#ffb48a]" />
           )}
           {t.text}
         </div>

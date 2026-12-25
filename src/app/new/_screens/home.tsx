@@ -39,7 +39,7 @@ import {
 } from "../_lib/stats";
 import type { Tx } from "../_lib/types";
 import { wealthSummary } from "../_lib/wealth";
-import { macroColor } from "../_ui/category";
+import { NEUTRAL, macroColor } from "../_ui/category";
 import { BigMoney, Button, Card, Empty, Gate, Money, Skeleton, useFormat } from "../_ui/kit";
 import { AvatarLink, HideToggle } from "../_ui/page";
 import { NavLink, go } from "../_ui/router";
@@ -207,7 +207,7 @@ function ReviewBanner() {
       href="/new/revisar"
       className="flex items-center gap-3 rounded-[26px] bg-n-lilac p-4 transition active:scale-[0.99]"
     >
-      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/70">
+      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-n-card/70">
         <Inbox className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
@@ -310,7 +310,7 @@ function MonthCard({ txs, today }: { txs: Tx[]; today: string }) {
         labels={Array.from({ length: view.days }, (_, i) => `Até o dia ${i + 1}`)}
         ticks={[0, 9, 19, view.days - 1].map((at) => ({ at, label: `dia ${at + 1}` }))}
         series={[
-          { name: beforeName, color: "#a9adbf", values: view.pastLine, muted: true },
+          { name: beforeName, color: NEUTRAL, values: view.pastLine, muted: true },
           { name, color: OUT_COLOR, values: view.nowLine, area: true },
         ]}
       />

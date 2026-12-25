@@ -458,7 +458,12 @@ export const periodGoalsQuery = queryOptions({
   queryKey: keys.periodGoals,
   staleTime: LONG,
   queryFn: async (): Promise<PeriodGoal[]> => {
-    const rows = await must(db().from("period_goal").select("*"));
+    const rows = await must(
+      db()
+        .from("period_goal")
+        .select("*, period_goal_result(year, period_index, achieved)")
+        .order("period_goal_id"),
+    );
     return rows.map((g) => ({
       id: g.period_goal_id,
       macroId: g.macro_category_id,
@@ -467,7 +472,13 @@ export const periodGoalsQuery = queryOptions({
       year: g.year,
       index: g.period_index,
       kind: g.kind,
-      amount: Number(g.amount),
+      amount: g.amount === null ? null : Number(g.amount),
+      description: g.description ?? "",
+      results: g.period_goal_result.map((r) => ({
+        year: r.year,
+        index: r.period_index,
+        achieved: r.achieved,
+      })),
     }));
   },
 });

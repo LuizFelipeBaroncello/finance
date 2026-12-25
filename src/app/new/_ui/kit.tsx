@@ -133,10 +133,10 @@ export function Empty({
 /* ── Controles ──────────────────────────────────────────────────────────── */
 
 const TONES = {
-  ink: "bg-n-night text-white hover:bg-n-night-2",
-  accent: "bg-n-accent text-white hover:bg-[#3526cf]",
+  ink: "bg-n-solid text-n-on-solid hover:bg-n-solid-2",
+  accent: "bg-n-accent text-white hover:bg-n-accent-2",
   soft: "bg-n-sunk text-n-ink hover:bg-n-line",
-  danger: "bg-[#fde7e4] text-n-bad hover:bg-[#fbd8d3]",
+  danger: "bg-n-bad-soft text-n-bad hover:brightness-95",
   ghost: "text-n-ink-2 hover:bg-n-sunk",
 };
 
@@ -213,7 +213,7 @@ export function Chip({
       aria-pressed={active}
       className={cn(
         "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-medium transition active:scale-[0.97]",
-        active ? "bg-n-night text-white" : "bg-n-sunk text-n-ink hover:bg-n-line",
+        active ? "bg-n-solid text-n-on-solid" : "bg-n-sunk text-n-ink hover:bg-n-line",
         className,
       )}
       {...props}
@@ -234,7 +234,7 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
   label: string;
   className?: string;
-  /** Dentro de um cartão branco o trilho precisa ser cinza. */
+  /** Dentro de um cartão o trilho precisa ser cinza. */
   onCard?: boolean;
 }) {
   return (
@@ -250,8 +250,9 @@ export function Segmented<T extends string>({
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "h-9 min-w-0 flex-1 truncate rounded-full px-3 text-[14px] font-medium transition",
-            o.value === value ? "bg-n-night text-white" : "text-n-ink-2 hover:text-n-ink",
+            // flex-auto: a largura parte do texto, senão a opção mais longa é cortada.
+            "min-h-9 min-w-0 flex-auto truncate rounded-full px-3 text-[14px] font-medium transition",
+            o.value === value ? "bg-n-solid text-n-on-solid" : "text-n-ink-2 hover:text-n-ink",
           )}
         >
           {o.label}
@@ -263,8 +264,9 @@ export function Segmented<T extends string>({
 
 /* ── Campos ─────────────────────────────────────────────────────────────── */
 
-const FIELD =
-  "h-12 w-full min-w-0 rounded-2xl bg-n-sunk px-4 text-[16px] text-n-ink outline-none transition placeholder:text-n-ink-3 focus:bg-white focus:shadow-[inset_0_0_0_2px_var(--color-n-accent)]";
+const INPUT =
+  "w-full min-w-0 rounded-2xl bg-n-sunk px-4 text-[16px] text-n-ink outline-none transition placeholder:text-n-ink-3 focus:bg-n-card focus:shadow-[inset_0_0_0_2px_var(--color-n-accent)]";
+const FIELD = `h-12 ${INPUT}`;
 
 export function Field({
   label,
@@ -291,6 +293,17 @@ export function Field({
 
 export function TextInput({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(FIELD, className)} autoComplete="off" {...props} />;
+}
+
+/** Texto de várias linhas; cresce com o conteúdo onde o navegador permite. */
+export function TextArea({ className, ...props }: React.ComponentProps<"textarea">) {
+  return (
+    <textarea
+      rows={2}
+      className={cn(INPUT, "field-sizing-content max-h-48 min-h-20 resize-none py-3", className)}
+      {...props}
+    />
+  );
 }
 
 /** Digitação em centavos, como nos apps de banco: 1 → 0,01 · 1234 → 12,34. */
@@ -372,7 +385,7 @@ export function Toggle({
       <span
         className={cn(
           "relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors",
-          checked ? "bg-n-accent" : "bg-[#cfd2de]",
+          checked ? "bg-n-accent" : "bg-[var(--n-track)]",
         )}
       >
         <span

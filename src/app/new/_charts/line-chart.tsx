@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
 import { niceMax } from "../_lib/money";
 import { Dot } from "../_ui/category";
 import { useFormat } from "../_ui/kit";
+import { Legend } from "./legend";
 import { useWidth } from "./use-width";
 
 export type LineSeries = {
@@ -14,11 +14,11 @@ export type LineSeries = {
   area?: boolean;
   /** Série de referência (ex.: mês anterior): mais fina e recuada. */
   muted?: boolean;
+  dash?: boolean;
 };
 
 const TOP = 10;
 const BOTTOM = 24;
-const LEFT = 44;
 const RIGHT = 8;
 
 export function LineChart({
@@ -51,22 +51,28 @@ export function LineChart({
   const lowest = Math.min(0, ...all);
   const min = lowest < 0 ? -niceMax(-lowest) : 0;
   const count = labels.length;
-  const plotW = Math.max(0, width - LEFT - RIGHT);
+  // O eixo ocupa só o que o maior rótulo pede ("R$ 850" ou "R$ 12,4 mil").
+  const axis = min < 0 ? [min, 0, max] : [0, max / 2, max];
+  const gutter = 14 + Math.max(...axis.map((v) => fmt.compact(v).length)) * 5.6;
+  const plotW = Math.max(0, width - gutter - RIGHT);
   const plotH = height - TOP - BOTTOM;
-  const x = (i: number) => LEFT + (count > 1 ? (i / (count - 1)) * plotW : plotW / 2);
+  const x = (i: number) => gutter + (count > 1 ? (i / (count - 1)) * plotW : plotW / 2);
   const y = (v: number) => TOP + (1 - (v - min) / (max - min)) * plotH;
   const path = (values: number[]) =>
     values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
 
-  const grid = min < 0 ? [min, 0, max] : [0, max / 2, max];
+  // Um negativo pequeno ficaria colado no zero: a linha some, a série não.
+  const grid = axis.filter((v) => v === 0 || Math.abs(y(v) - y(0)) > 14);
 
   function scrub(e: React.PointerEvent) {
     const box = e.currentTarget.getBoundingClientRect();
-    const ratio = (e.clientX - box.left - LEFT) / Math.max(1, plotW);
+    const ratio = (e.clientX - box.left - gutter) / Math.max(1, plotW);
     setActive(Math.max(0, Math.min(count - 1, Math.round(ratio * (count - 1)))));
   }
 
-  const tipLeft = active === null ? 0 : Math.max(76, Math.min(width - 76, x(active)));
+  const named = series.length > 1;
+  const tipHalf = Math.min(named ? 116 : 76, width / 2);
+  const tipLeft = active === null ? 0 : Math.max(tipHalf, Math.min(width - tipHalf, x(active)));
 
   return (
     <div>
@@ -84,14 +90,14 @@ export function LineChart({
             {grid.map((v) => (
               <g key={v}>
                 <line
-                  x1={LEFT}
+                  x1={gutter}
                   x2={width - RIGHT}
                   y1={y(v)}
                   y2={y(v)}
-                  stroke={v === 0 ? "#c9ccd9" : "var(--color-n-line)"}
+                  stroke={v === 0 ? "var(--n-axis)" : "var(--color-n-line)"}
                 />
                 <text
-                  x={LEFT - 8}
+                  x={gutter - 8}
                   y={y(v)}
                   dy="0.32em"
                   textAnchor="end"
@@ -114,7 +120,7 @@ export function LineChart({
             ))}
             {threshold && (
               <line
-                x1={LEFT}
+                x1={gutter}
                 x2={width - RIGHT}
                 y1={y(threshold.value)}
                 y2={y(threshold.value)}
@@ -142,8 +148,9 @@ export function LineChart({
                 fill="none"
                 stroke={s.color}
                 strokeWidth={2}
-                strokeLinecap="round"
+                strokeLinecap={s.dash ? "butt" : "round"}
                 strokeLinejoin="round"
+                strokeDasharray={s.dash ? "5 3" : undefined}
               />
             ))}
             {active !== null && (
@@ -166,7 +173,7 @@ export function LineChart({
                   cy={y(s.values[at])}
                   r={5}
                   fill={s.color}
-                  stroke="white"
+                  stroke="var(--color-n-card)"
                   strokeWidth={2}
                 />
               );
@@ -176,14 +183,15 @@ export function LineChart({
         {active !== null && (
           <div
             className="pointer-events-none absolute top-0 z-10 w-max -translate-x-1/2 rounded-xl bg-n-night px-3 py-2 text-[13px] text-white"
-            style={{ left: tipLeft }}
+            style={{ left: tipLeft, maxWidth: tipHalf * 2 }}
           >
             <p className="mb-0.5 text-white/70">{labels[active]}</p>
             {series.map((s) =>
               s.values[active] === undefined ? null : (
                 <p key={s.name} className="flex items-center gap-1.5 font-medium">
                   <Dot color={s.color} className="size-2 ring-1 ring-white/60" />
-                  {fmt.brl(s.values[active])}
+                  {named && <span className="min-w-0 flex-1 truncate font-normal text-white/80">{s.name}</span>}
+                  <span className="whitespace-nowrap">{fmt.brl(s.values[active])}</span>
                 </p>
               ),
             )}
@@ -197,28 +205,6 @@ export function LineChart({
           extra={threshold && `Tracejado: ${threshold.label}`}
         />
       )}
-    </div>
-  );
-}
-
-export function Legend({
-  items,
-  extra,
-  className,
-}: {
-  items: { label: string; color: string }[];
-  extra?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={cn("flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-n-ink-2", className)}>
-      {items.map((i) => (
-        <span key={i.label} className="inline-flex items-center gap-1.5">
-          <Dot color={i.color} />
-          {i.label}
-        </span>
-      ))}
-      {extra && <span>{extra}</span>}
     </div>
   );
 }
