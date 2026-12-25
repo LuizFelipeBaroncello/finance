@@ -39,8 +39,8 @@ import { cn } from "@/lib/utils";
  * Ordem fixa e validada para daltonismo nas vizinhanças (barras empilhadas).
  * A cor segue a macro pela posição dela no cadastro, nunca pelo ranking.
  */
-export const MACRO_COLORS = ["#4334e6", "#f47230", "#00a886", "#f2a600", "#ee7fac", "#2f8fe8"];
-export const NEUTRAL = "#a9adbf";
+export const MACRO_COLORS = [1, 2, 3, 4, 5, 6].map((i) => `var(--n-m${i})`);
+export const NEUTRAL = "var(--n-neutral)";
 
 export function macroColor(index: number | undefined) {
   return index === undefined ? NEUTRAL : (MACRO_COLORS[index] ?? NEUTRAL);
@@ -99,7 +99,7 @@ export function CategoryTile({
         "grid size-11 shrink-0 place-items-center rounded-2xl text-[16px] font-semibold text-n-ink",
         className,
       )}
-      style={{ background: `color-mix(in srgb, ${color} 18%, white)` }}
+      style={{ background: `color-mix(in srgb, ${color} 18%, var(--color-n-card))` }}
     >
       {icon ? createElement(icon, { className: "size-5", strokeWidth: 1.9 }) : name?.trim().charAt(0).toUpperCase()}
     </span>

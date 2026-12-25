@@ -318,6 +318,37 @@ export type Database = {
           }
         ]
       }
+      period_goal_result: {
+        Row: {
+          period_goal_id: number
+          year: number
+          period_index: number
+          achieved: boolean
+          updated_at: string
+        }
+        Insert: {
+          period_goal_id: number
+          year: number
+          period_index: number
+          achieved: boolean
+          updated_at?: string
+        }
+        Update: {
+          period_goal_id?: number
+          year?: number
+          period_index?: number
+          achieved?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "period_goal_result_period_goal_id_fkey"
+            columns: ["period_goal_id"]
+            referencedRelation: "period_goal"
+            referencedColumns: ["period_goal_id"]
+          }
+        ]
+      }
       period_goal: {
         Row: {
           period_goal_id: number
@@ -328,7 +359,8 @@ export type Database = {
           year: number | null
           period_index: number | null
           kind: "cap" | "target"
-          amount: number
+          amount: number | null
+          description: string | null
           created_at: string
           updated_at: string
         }
@@ -341,7 +373,8 @@ export type Database = {
           year?: number | null
           period_index?: number | null
           kind: "cap" | "target"
-          amount: number
+          amount?: number | null
+          description?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -354,7 +387,8 @@ export type Database = {
           year?: number | null
           period_index?: number | null
           kind?: "cap" | "target"
-          amount?: number
+          amount?: number | null
+          description?: string | null
           created_at?: string
           updated_at?: string
         }

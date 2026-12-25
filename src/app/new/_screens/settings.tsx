@@ -53,6 +53,7 @@ import {
   TextInput,
   Toggle,
 } from "../_ui/kit";
+import { ThemePicker } from "../_ui/nav";
 import { PageHeader } from "../_ui/page";
 import { go, useRoute } from "../_ui/router";
 import { Sheet, useSheet } from "../_ui/sheet";
@@ -136,7 +137,8 @@ function Main() {
             onClick={() => go("/new/ajustes/instituicoes")}
           />
         </Card>
-        <Card className="py-3">
+        <Card className="space-y-2 pb-3">
+          <ThemePicker />
           <Toggle
             label="Esconder valores"
             hint="Vale para todas as telas deste aparelho"

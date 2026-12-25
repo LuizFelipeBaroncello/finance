@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useLayoutEffect, useMemo, useState } from "react";
 import { Inbox, Plus, Search, SlidersHorizontal, Upload, X } from "lucide-react";
 import { todayInAppTz } from "@/lib/dates";
 import { normalizeText } from "@/lib/transactions/rules";
@@ -24,7 +24,14 @@ import {
 import { PageHeader, PeriodNav, usePeriod } from "../_ui/page";
 import { NavLink, go } from "../_ui/router";
 import { Sheet, useSheet } from "../_ui/sheet";
-import { NO_FILTER, filterStore, matches, searchStore, type Filter } from "../_ui/tx-filter";
+import {
+  NO_FILTER,
+  applyStatementQuery,
+  filterStore,
+  matches,
+  searchStore,
+  type Filter,
+} from "../_ui/tx-filter";
 import { TxRow } from "../_ui/tx-row";
 import { openTx } from "../_ui/tx-sheet";
 
@@ -39,6 +46,7 @@ export default function StatementScreen() {
   const search = searchStore.use();
   const deferredSearch = useDeferredValue(search);
   const [filtering, setFiltering] = useState(false);
+  useLayoutEffect(applyStatementQuery, []);
 
   const list = useMemo(() => {
     const text = normalizeText(deferredSearch);
@@ -116,7 +124,7 @@ export default function StatementScreen() {
             <IconButton
               label={active ? `Filtros (${active} ativos)` : "Filtros"}
               onClick={() => setFiltering(true)}
-              className={active ? "size-12 bg-n-night text-white hover:bg-n-night-2" : "size-12"}
+              className={active ? "size-12 bg-n-solid text-n-on-solid hover:bg-n-solid-2" : "size-12"}
             >
               <SlidersHorizontal className="size-5" />
             </IconButton>

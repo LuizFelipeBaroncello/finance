@@ -5,7 +5,7 @@ import { percent } from "../_lib/money";
 
 export type Part = { key: string | number; label: string; value: number; color: string };
 
-/** Composição em uma barra só; os vãos brancos separam as partes. */
+/** Composição em uma barra só; os vãos separam as partes. */
 export function StackBar({ parts, className }: { parts: Part[]; className?: string }) {
   const total = parts.reduce((s, p) => s + p.value, 0);
   if (total <= 0) return <div className={cn("h-4 rounded-full bg-n-sunk", className)} />;
@@ -62,7 +62,7 @@ export function Meter({
       </div>
       {mark !== undefined && mark > 0 && (
         <span
-          className="absolute -inset-y-1 w-[3px] -translate-x-1/2 rounded-full bg-n-ink ring-2 ring-white"
+          className="absolute -inset-y-1 w-[3px] -translate-x-1/2 rounded-full bg-n-ink ring-2 ring-n-card"
           style={{ left: `${clamp(mark)}%` }}
         />
       )}
@@ -96,7 +96,7 @@ export function Ring({
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={`color-mix(in srgb, ${color} 20%, white)`}
+          stroke={`color-mix(in srgb, ${color} 20%, var(--color-n-card))`}
           strokeWidth={stroke}
         />
         {filled > 0 && (

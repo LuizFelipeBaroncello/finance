@@ -13,10 +13,10 @@ const OUTER = 164;
 const INNER = 126;
 
 const STATE = {
-  calm: { color: "#4334e6", label: "dentro do ritmo" },
-  over: { color: "#f47230", label: "acima do ritmo" },
-  today: { color: "#14151e", label: "hoje" },
-  future: { color: "#dfe1ec", label: "por vir" },
+  calm: { color: "var(--n-m1)", label: "dentro do ritmo" },
+  over: { color: "var(--n-m2)", label: "acima do ritmo" },
+  today: { color: "var(--color-n-ink)", label: "hoje" },
+  future: { color: "var(--n-future)", label: "por vir" },
 } as const;
 
 /**

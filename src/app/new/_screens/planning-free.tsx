@@ -222,7 +222,7 @@ function Balance({ free, today }: { free: FreeSpending; today: string }) {
 const DAY_STYLE = {
   positive: { background: "var(--color-n-mint)", label: "folga" },
   warning: { background: "var(--color-n-peach)", label: "perto do limite" },
-  negative: { background: "#f6b9b2", label: "negativo" },
+  negative: { background: "var(--n-overdrawn)", label: "negativo" },
 } as const;
 
 function DayByDay({

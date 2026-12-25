@@ -51,15 +51,15 @@ export function MonthGrid({
             aria-label={c?.title ?? date}
             aria-pressed={selected === date}
             className={cn(
-              "flex h-12 min-w-0 flex-col items-center justify-center rounded-xl text-[13px] font-medium leading-tight transition",
+              "flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[13px] font-medium leading-none transition",
               !c && "text-n-ink-3",
-              selected === date && "ring-2 ring-n-ink ring-offset-1",
+              selected === date && "ring-2 ring-n-ink ring-offset-1 ring-offset-n-card",
               date === today && selected !== date && "ring-2 ring-n-accent",
             )}
             style={c ? { background: c.background, color: c.color } : undefined}
           >
             {Number(date.slice(8))}
-            {c?.text && <span className="max-w-full truncate text-[10px] font-normal">{c.text}</span>}
+            {c?.text && <span className="max-w-full px-0.5 text-center text-[10px] font-normal tracking-[-0.03em]">{c.text}</span>}
           </button>
         );
       })}

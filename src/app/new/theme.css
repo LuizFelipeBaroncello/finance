@@ -9,9 +9,17 @@
   --color-n-ink: #14151e;
   --color-n-ink-2: #585b6e;
   --color-n-ink-3: #8b8ea1;
+  /* Superfície sempre escura, com texto branco nos dois temas. */
   --color-n-night: #1a1b27;
   --color-n-night-2: #2a2c3d;
+  /* Botão principal e item selecionado: invertem no tema escuro. */
+  --color-n-solid: #1a1b27;
+  --color-n-solid-2: #2a2c3d;
+  --color-n-on-solid: #ffffff;
   --color-n-accent: #4334e6;
+  --color-n-accent-2: #3526cf;
+  /* Accent como texto ou ícone, legível sobre o cartão. */
+  --color-n-accent-ink: #4334e6;
   --color-n-accent-soft: #e5e2fd;
   --color-n-lilac: #dcd7f8;
   --color-n-mint: #c9f2d2;
@@ -19,6 +27,7 @@
   --color-n-peach: #ffe1cf;
   --color-n-good: #0d7a42;
   --color-n-bad: #c22f2a;
+  --color-n-bad-soft: #fde7e4;
   --color-n-warn: #b8480a;
   --color-n-orange: #f47230;
 
@@ -26,20 +35,91 @@
   --ease-n: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Barra lateral recolhida (só ícones). O atributo é posto antes da 1ª pintura. */
+@custom-variant n-rail (&:is(.fl-new[data-rail] *));
+
 @layer base {
-  /* O fundo do documento aparece no overscroll do iPhone. */
+  /* Cores de dados, validadas para daltonismo e contraste em cada tema. Usadas
+     como var() nos gráficos, então a troca de tema não redesenha nada. */
   :root:has(.fl-new) {
+    --n-in: #12a05c;
+    --n-out: #4334e6;
+    /* Mais escuras que as das barras: seguram texto branco por cima. */
+    --n-heat-in: #07603a;
+    --n-heat-out: #4334e6;
+    --n-m1: #4334e6;
+    --n-m2: #f47230;
+    --n-m3: #00a886;
+    --n-m4: #f2a600;
+    --n-m5: #ee7fac;
+    --n-m6: #2f8fe8;
+    --n-neutral: #a9adbf;
+    --n-axis: #c9ccd9;
+    --n-track: #cfd2de;
+    --n-future: #dfe1ec;
+    --n-overdrawn: #f6b9b2;
+
+    /* O fundo do documento aparece no overscroll do iPhone. */
     color-scheme: light;
     background: var(--color-n-bg);
+  }
+  :root:has(.fl-new[data-theme="dark"]) {
+    --color-n-bg: #0f1016;
+    --color-n-card: #1a1b26;
+    --color-n-sunk: #272937;
+    --color-n-line: #303243;
+    --color-n-ink: #f0f1f7;
+    --color-n-ink-2: #aaadc0;
+    --color-n-ink-3: #777a90;
+    --color-n-night: #2a2c3e;
+    --color-n-night-2: #363950;
+    --color-n-solid: #eceef6;
+    --color-n-solid-2: #ffffff;
+    --color-n-on-solid: #14151e;
+    --color-n-accent: #6558ee;
+    --color-n-accent-2: #7469f2;
+    --color-n-accent-ink: #a79ffb;
+    --color-n-accent-soft: #2d2a57;
+    --color-n-lilac: #332f5e;
+    --color-n-mint: #173c29;
+    --color-n-sky: #1b3351;
+    --color-n-peach: #4a2d1d;
+    --color-n-good: #55cf8c;
+    --color-n-bad: #ff8d84;
+    --color-n-bad-soft: #472220;
+    --color-n-warn: #ffa567;
+    --shadow-n-float: 0 10px 30px -8px rgb(0 0 0 / 0.7);
+
+    --n-in: #25a366;
+    --n-out: #7f72f0;
+    --n-heat-in: #178650;
+    --n-heat-out: #6a5cf0;
+    --n-m1: #7f72f0;
+    --n-m2: #e76624;
+    --n-m3: #00a888;
+    --n-m4: #d28e05;
+    --n-m5: #d9689a;
+    --n-m6: #3a8fe0;
+    --n-neutral: #7b7f95;
+    --n-axis: #4a4d62;
+    --n-track: #454860;
+    --n-future: #353849;
+    --n-overdrawn: #6d2f2b;
+
+    color-scheme: dark;
   }
   :root:has(.fl-new) body {
     background: var(--color-n-bg);
     color: var(--color-n-ink);
   }
   .fl-new {
+    --n-side: 15rem;
     font-family: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
     color: var(--color-n-ink);
     letter-spacing: -0.011em;
+  }
+  .fl-new[data-rail] {
+    --n-side: 4.75rem;
   }
   .fl-new * {
     border-color: var(--color-n-line);
@@ -89,11 +169,11 @@
   }
   @media (min-width: 1024px) {
     .n-page {
-      padding: 1.25rem 1.5rem 3rem 17.5rem;
+      padding: 1.25rem 1.5rem 3rem calc(var(--n-side) + 2.5rem);
     }
     .n-above-nav {
       bottom: 1.5rem;
-      left: 16rem;
+      left: calc(var(--n-side) + 1rem);
     }
   }
 
@@ -156,9 +236,9 @@
   .n-skeleton {
     background: linear-gradient(
       100deg,
-      rgb(20 21 30 / 0.06) 40%,
-      rgb(20 21 30 / 0.02) 50%,
-      rgb(20 21 30 / 0.06) 60%
+      color-mix(in srgb, var(--color-n-ink) 7%, transparent) 40%,
+      color-mix(in srgb, var(--color-n-ink) 2%, transparent) 50%,
+      color-mix(in srgb, var(--color-n-ink) 7%, transparent) 60%
     );
     background-size: 200% 100%;
     animation: n-shimmer 1.4s linear infinite;
@@ -177,7 +257,7 @@
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: rgb(20 21 30 / 0.45);
+    background: rgb(10 11 16 / 0.5);
     opacity: calc(1 - var(--drawer-swipe-progress, 0));
     transition: opacity 0.3s var(--ease-n);
   }

@@ -140,7 +140,11 @@ export default async function GoalsPage({
     target_percentage: Number(g.target_percentage),
   }))
 
-  const periodGoals = (periodGoalsRes.data ?? []).map((g) => ({
+  // Metas só com descrição, ou sem categoria, existem apenas na interface nova.
+  const measurable = (periodGoalsRes.data ?? []).filter(
+    (g) => g.amount !== null && (g.macro_category_id !== null || g.category_id !== null)
+  )
+  const periodGoals = measurable.map((g) => ({
     period_goal_id: g.period_goal_id,
     macro_category_id: g.macro_category_id,
     category_id: g.category_id,
