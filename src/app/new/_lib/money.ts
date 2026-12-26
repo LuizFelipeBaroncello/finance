@@ -50,3 +50,16 @@ export function niceMax(value: number) {
   const step = [1, 1.5, 2, 3, 4, 5, 8, 10].find((s) => s * pow >= value) ?? 10;
   return step * pow;
 }
+
+/**
+ * Três marcas "redondas" que envolvem os valores, sem partir do zero. null quando
+ * partir do zero já mostra bem a variação.
+ */
+export function niceSpan(low: number, high: number): [number, number, number] | null {
+  if (low <= 0 || low < high * 0.5) return null;
+  const spread = Math.max(high - low, high * 0.02);
+  for (let step = niceMax(spread / 2); ; step = niceMax(step * 1.01)) {
+    const base = Math.floor(low / step) * step;
+    if (base + 2 * step >= high) return [base, base + step, base + 2 * step];
+  }
+}

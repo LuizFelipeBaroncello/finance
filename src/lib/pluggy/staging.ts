@@ -18,7 +18,12 @@ export type StageResult = { inserted: number; updated: number };
 
 export type PluggyApi = Pick<
   PluggyClient,
-  "fetchItem" | "fetchAccounts" | "fetchAccount" | "fetchAllTransactions"
+  | "fetchItem"
+  | "fetchAccounts"
+  | "fetchAccount"
+  | "fetchAllTransactions"
+  | "fetchInvestments"
+  | "fetchAllInvestmentTransactions"
 >;
 
 // O SDK rejeita com o corpo da resposta (objeto comum), não com Error.

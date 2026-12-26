@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   try {
     const admin = createAdminClient();
     const pluggy = getPluggyClient();
-    const links = await registerItem(supabase, pluggy, {
+    const { links } = await registerItem(supabase, pluggy, {
       itemId,
       userId: user.id,
       importFrom: dateWindow(days).from,

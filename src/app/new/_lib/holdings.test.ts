@@ -8,7 +8,7 @@ describe("formulário de patrimônio", () => {
     const { fields } = of("variable");
     const row = {
       ticker: "ABCD3", asset_type: "stock", name: "Exemplo", quantity: 10.5, avg_price: 3.123,
-      total_invested: 32.79, investment_date: "2026-01-05", institution_id: 4, is_sold: false,
+      total_invested: 32.79, current_value: 35.2, investment_date: "2026-01-05", institution_id: 4, is_sold: false,
       sell_date: null, sell_price: null, sell_total: null, notes: null,
     };
     expect(toRow(fields, toDraft(fields, row))).toEqual(row);

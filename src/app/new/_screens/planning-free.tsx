@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, X } from "lucide-react";
 import type { MonthTracking } from "@/app/(app)/horizon/types";
 import { cn } from "@/lib/utils";
-import { CycleArc, CycleLegend } from "../_charts/cycle-arc";
 import { LineChart } from "../_charts/line-chart";
 import { MonthGrid } from "../_charts/month-grid";
 import { OUT_COLOR } from "../_charts/columns";
@@ -17,6 +16,7 @@ import {
 } from "../_data/mutations";
 import { keys, useFreeSpending, useLookups } from "../_data/queries";
 import type { FreeSpending, FreeSpendingPlan, PlannedExpense, ProjectedDay } from "../_lib/free-spending";
+import type { Pace } from "../_lib/pace";
 import {
   addDays,
   capitalize,
@@ -31,6 +31,7 @@ import {
   shiftPeriod,
 } from "../_lib/periods";
 import { CategoryPicker } from "../_ui/category-picker";
+import { CycleView, PacePill, cyclePace } from "../_ui/cycle";
 import {
   Button,
   Card,
@@ -76,7 +77,12 @@ export function FreeSpendingView() {
         ) : (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-4">
             <div className="contents lg:flex lg:flex-col lg:gap-4">
-              <Today free={free.data} plan={free.plan.plan} onConfig={() => config.show(true)} />
+              <Today
+                free={free.data}
+                plan={free.plan.plan}
+                pace={cyclePace(free.data, free.plan, free.today)}
+                onConfig={() => config.show(true)}
+              />
               <Balance free={free.data} today={free.today} />
               <Planned items={free.plan.planned} today={free.today} />
             </div>
@@ -104,15 +110,18 @@ export function FreeSpendingView() {
 function Today({
   free,
   plan,
+  pace,
   onConfig,
 }: {
   free: FreeSpending;
   plan: FreeSpendingPlan;
+  pace: Pace | null;
   onConfig: () => void;
 }) {
   const fmt = useFormat();
   const { summary } = free;
-  const faster = free.historicDaily > plan.daily_estimate;
+  const daily = pace?.daily ?? plan.daily_estimate;
+  const faster = free.historicDaily > daily;
   return (
     <Card
       title="Ciclo atual"
@@ -122,19 +131,14 @@ function Today({
         </Button>
       }
     >
-      <CycleArc
-        days={free.cycle}
-        dailyEstimate={plan.daily_estimate}
-        value={summary.canSpendThisCycle}
-        caption={
-          summary.nextPayday
-            ? `${fmt.brl(summary.dailyUntilPayday)} por dia até ${dayMonth(summary.nextPayday)}`
-            : "sem próximo aporte previsto"
-        }
-      />
-      <div className="mt-4">
-        <CycleLegend />
-      </div>
+      {pace && (
+        <>
+          <div className="-mt-1 mb-3 flex justify-center">
+            <PacePill pace={pace} />
+          </div>
+          <CycleView free={free} pace={pace} />
+        </>
+      )}
       <dl className="mt-5 grid grid-cols-2 gap-2">
         <Stat label="Saldo de hoje" value={fmt.brl(summary.balanceToday)} />
         <Stat
@@ -146,11 +150,11 @@ function Today({
           value={`${fmt.brl(free.historicDaily)}/dia`}
           note={
             <span className={faster ? "font-medium text-n-warn" : "font-medium text-n-good"}>
-              {faster ? "acima" : "dentro"} do plano
+              {faster ? "acima" : "dentro"} do ritmo
             </span>
           }
         />
-        <Stat label="Plano" value={`${fmt.brl(plan.daily_estimate)}/dia`} note={`aporte dia ${plan.pay_day}`} />
+        <Stat label="Ritmo do ciclo" value={`${fmt.brl(daily)}/dia`} note={`aporte dia ${plan.pay_day}`} />
       </dl>
     </Card>
   );

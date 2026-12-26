@@ -1,0 +1,16 @@
+{
+  "name": "Feed Level",
+  "short_name": "Feed Level",
+  "lang": "pt-BR",
+  "id": "/new",
+  "start_url": "/new",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#e8eaf2",
+  "theme_color": "#e8eaf2",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -578,6 +578,7 @@ export type Database = {
           name: string
           type: Database["finance"]["Enums"]["fixed_income_type"]
           invested_amount: number
+          current_value: number | null
           rate_type: Database["finance"]["Enums"]["rate_type"]
           rate_value: number
           investment_date: string
@@ -597,6 +598,7 @@ export type Database = {
           name: string
           type: Database["finance"]["Enums"]["fixed_income_type"]
           invested_amount: number
+          current_value?: number | null
           rate_type: Database["finance"]["Enums"]["rate_type"]
           rate_value: number
           investment_date: string
@@ -616,6 +618,7 @@ export type Database = {
           name?: string
           type?: Database["finance"]["Enums"]["fixed_income_type"]
           invested_amount?: number
+          current_value?: number | null
           rate_type?: Database["finance"]["Enums"]["rate_type"]
           rate_value?: number
           investment_date?: string
@@ -654,6 +657,7 @@ export type Database = {
           quantity: number
           avg_price: number
           total_invested: number
+          current_value: number | null
           investment_date: string
           is_sold: boolean
           sell_date: string | null
@@ -673,6 +677,7 @@ export type Database = {
           quantity: number
           avg_price: number
           total_invested: number
+          current_value?: number | null
           investment_date: string
           is_sold?: boolean
           sell_date?: string | null
@@ -692,6 +697,7 @@ export type Database = {
           quantity?: number
           avg_price?: number
           total_invested?: number
+          current_value?: number | null
           investment_date?: string
           is_sold?: boolean
           sell_date?: string | null
@@ -1283,6 +1289,584 @@ export type Database = {
           last_attempt_at?: string | null
         }
         Relationships: []
+      }
+      planned_bill: {
+        Row: {
+          planned_bill_id: number
+          client_id: number
+          direction: "out" | "in"
+          name: string
+          amount: number
+          due_day: number
+          payment: "debit" | "card"
+          months: number[]
+          start_month: string
+          end_month: string | null
+          category_id: number | null
+          match_text: string | null
+          notify: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          planned_bill_id?: number
+          client_id: number
+          direction: "out" | "in"
+          name: string
+          amount: number
+          due_day: number
+          payment?: "debit" | "card"
+          months?: number[]
+          start_month: string
+          end_month?: string | null
+          category_id?: number | null
+          match_text?: string | null
+          notify?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          planned_bill_id?: number
+          client_id?: number
+          direction?: "out" | "in"
+          name?: string
+          amount?: number
+          due_day?: number
+          payment?: "debit" | "card"
+          months?: number[]
+          start_month?: string
+          end_month?: string | null
+          category_id?: number | null
+          match_text?: string | null
+          notify?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planned_bill_category_id_fkey"
+            columns: ["category_id"]
+            referencedRelation: "category"
+            referencedColumns: ["category_id"]
+          },
+          {
+            foreignKeyName: "planned_bill_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          }
+        ]
+      }
+      planned_bill_month: {
+        Row: {
+          planned_bill_id: number
+          month: string
+          amount: number | null
+          skipped: boolean
+          paid: boolean
+          trans_id: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          planned_bill_id: number
+          month: string
+          amount?: number | null
+          skipped?: boolean
+          paid?: boolean
+          trans_id?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          planned_bill_id?: number
+          month?: string
+          amount?: number | null
+          skipped?: boolean
+          paid?: boolean
+          trans_id?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planned_bill_month_planned_bill_id_fkey"
+            columns: ["planned_bill_id"]
+            referencedRelation: "planned_bill"
+            referencedColumns: ["planned_bill_id"]
+          },
+          {
+            foreignKeyName: "planned_bill_month_trans_id_fkey"
+            columns: ["trans_id"]
+            referencedRelation: "transaction"
+            referencedColumns: ["trans_id"]
+          }
+        ]
+      }
+      month_allocation: {
+        Row: {
+          month_allocation_id: number
+          client_id: number
+          month: string
+          name: string
+          amount: number
+          macro_category_ids: number[]
+          category_ids: number[]
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          month_allocation_id?: number
+          client_id: number
+          month: string
+          name: string
+          amount: number
+          macro_category_ids?: number[]
+          category_ids?: number[]
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          month_allocation_id?: number
+          client_id?: number
+          month?: string
+          name?: string
+          amount?: number
+          macro_category_ids?: number[]
+          category_ids?: number[]
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "month_allocation_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          }
+        ]
+      }
+      buffer_entry: {
+        Row: {
+          buffer_entry_id: number
+          client_id: number
+          date: string
+          month: string | null
+          amount: number
+          note: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          buffer_entry_id?: number
+          client_id: number
+          date: string
+          month?: string | null
+          amount: number
+          note?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          buffer_entry_id?: number
+          client_id?: number
+          date?: string
+          month?: string | null
+          amount?: number
+          note?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buffer_entry_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          }
+        ]
+      }
+      push_subscription: {
+        Row: {
+          push_subscription_id: number
+          client_id: number
+          endpoint: string
+          p256dh: string
+          auth: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          push_subscription_id?: number
+          client_id: number
+          endpoint: string
+          p256dh: string
+          auth: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          push_subscription_id?: number
+          client_id?: number
+          endpoint?: string
+          p256dh?: string
+          auth?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscription_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          }
+        ]
+      }
+      bill_notice: {
+        Row: {
+          planned_bill_id: number
+          month: string
+          sent_at: string
+        }
+        Insert: {
+          planned_bill_id: number
+          month: string
+          sent_at?: string
+        }
+        Update: {
+          planned_bill_id?: number
+          month?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bill_notice_planned_bill_id_fkey"
+            columns: ["planned_bill_id"]
+            referencedRelation: "planned_bill"
+            referencedColumns: ["planned_bill_id"]
+          }
+        ]
+      }
+      pluggy_item: {
+        Row: {
+          item_id: string
+          client_id: number
+          name: string | null
+          investments_synced_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          item_id: string
+          client_id: number
+          name?: string | null
+          investments_synced_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          item_id?: string
+          client_id?: number
+          name?: string | null
+          investments_synced_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pluggy_item_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          }
+        ]
+      }
+      investment: {
+        Row: {
+          investment_id: number
+          client_id: number
+          item_id: string
+          pluggy_investment_id: string
+          name: string
+          type: string
+          subtype: string | null
+          asset_class: "fixed" | "variable" | "funds"
+          code: string | null
+          issuer: string | null
+          quantity: number | null
+          invested: number | null
+          balance: number
+          taxes: number | null
+          rate: number | null
+          rate_type: string | null
+          fixed_annual_rate: number | null
+          last_month_rate: number | null
+          last_year_rate: number | null
+          purchase_date: string | null
+          due_date: string | null
+          position_date: string | null
+          is_closed: boolean
+          is_hidden: boolean
+          replaces_fixed_income_id: number | null
+          replaces_variable_income_id: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          investment_id?: number
+          client_id: number
+          item_id: string
+          pluggy_investment_id: string
+          name: string
+          type: string
+          subtype?: string | null
+          asset_class: "fixed" | "variable" | "funds"
+          code?: string | null
+          issuer?: string | null
+          quantity?: number | null
+          invested?: number | null
+          balance: number
+          taxes?: number | null
+          rate?: number | null
+          rate_type?: string | null
+          fixed_annual_rate?: number | null
+          last_month_rate?: number | null
+          last_year_rate?: number | null
+          purchase_date?: string | null
+          due_date?: string | null
+          position_date?: string | null
+          is_closed?: boolean
+          is_hidden?: boolean
+          replaces_fixed_income_id?: number | null
+          replaces_variable_income_id?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          investment_id?: number
+          client_id?: number
+          item_id?: string
+          pluggy_investment_id?: string
+          name?: string
+          type?: string
+          subtype?: string | null
+          asset_class?: "fixed" | "variable" | "funds"
+          code?: string | null
+          issuer?: string | null
+          quantity?: number | null
+          invested?: number | null
+          balance?: number
+          taxes?: number | null
+          rate?: number | null
+          rate_type?: string | null
+          fixed_annual_rate?: number | null
+          last_month_rate?: number | null
+          last_year_rate?: number | null
+          purchase_date?: string | null
+          due_date?: string | null
+          position_date?: string | null
+          is_closed?: boolean
+          is_hidden?: boolean
+          replaces_fixed_income_id?: number | null
+          replaces_variable_income_id?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investment_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "investment_item_id_fkey"
+            columns: ["item_id"]
+            referencedRelation: "pluggy_item"
+            referencedColumns: ["item_id"]
+          },
+          {
+            foreignKeyName: "investment_replaces_fixed_income_id_fkey"
+            columns: ["replaces_fixed_income_id"]
+            referencedRelation: "fixed_income"
+            referencedColumns: ["fixed_income_id"]
+          },
+          {
+            foreignKeyName: "investment_replaces_variable_income_id_fkey"
+            columns: ["replaces_variable_income_id"]
+            referencedRelation: "variable_income"
+            referencedColumns: ["variable_income_id"]
+          }
+        ]
+      }
+      investment_transaction: {
+        Row: {
+          pluggy_transaction_id: string
+          investment_id: number
+          date: string
+          type: string
+          amount: number
+          quantity: number | null
+          description: string | null
+          created_at: string
+        }
+        Insert: {
+          pluggy_transaction_id: string
+          investment_id: number
+          date: string
+          type: string
+          amount: number
+          quantity?: number | null
+          description?: string | null
+          created_at?: string
+        }
+        Update: {
+          pluggy_transaction_id?: string
+          investment_id?: number
+          date?: string
+          type?: string
+          amount?: number
+          quantity?: number | null
+          description?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investment_transaction_investment_id_fkey"
+            columns: ["investment_id"]
+            referencedRelation: "investment"
+            referencedColumns: ["investment_id"]
+          }
+        ]
+      }
+      wealth_snapshot: {
+        Row: {
+          client_id: number
+          snapshot_date: string
+          fixed: number
+          variable: number
+          funds: number
+          real_estate: number
+          vehicles: number
+          debts: number
+          invested: number
+          items: Json
+          source: "auto" | "manual"
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: number
+          snapshot_date: string
+          fixed?: number
+          variable?: number
+          funds?: number
+          real_estate?: number
+          vehicles?: number
+          debts?: number
+          invested?: number
+          items?: Json
+          source?: "auto" | "manual"
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: number
+          snapshot_date?: string
+          fixed?: number
+          variable?: number
+          funds?: number
+          real_estate?: number
+          vehicles?: number
+          debts?: number
+          invested?: number
+          items?: Json
+          source?: "auto" | "manual"
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wealth_snapshot_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          }
+        ]
+      }
+      car_plan: {
+        Row: {
+          client_id: number
+          price: number
+          trade_in: number | null
+          saved: number
+          monthly_saving: number
+          monthly_income: number | null
+          max_income_pct: number
+          purchase_costs_pct: number
+          interest_monthly: number
+          term_months: number
+          insurance_pct_annual: number
+          tax_pct_annual: number
+          running_monthly: number
+          depreciation_annual: number
+          price_growth_annual: number
+          return_annual: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: number
+          price?: number
+          trade_in?: number | null
+          saved?: number
+          monthly_saving?: number
+          monthly_income?: number | null
+          max_income_pct?: number
+          purchase_costs_pct?: number
+          interest_monthly?: number
+          term_months?: number
+          insurance_pct_annual?: number
+          tax_pct_annual?: number
+          running_monthly?: number
+          depreciation_annual?: number
+          price_growth_annual?: number
+          return_annual?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: number
+          price?: number
+          trade_in?: number | null
+          saved?: number
+          monthly_saving?: number
+          monthly_income?: number | null
+          max_income_pct?: number
+          purchase_costs_pct?: number
+          interest_monthly?: number
+          term_months?: number
+          insurance_pct_annual?: number
+          tax_pct_annual?: number
+          running_monthly?: number
+          depreciation_annual?: number
+          price_growth_annual?: number
+          return_annual?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_plan_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          }
+        ]
       }
     }
     Views: {

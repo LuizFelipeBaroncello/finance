@@ -47,6 +47,8 @@ function fakePluggy(transactions: Partial<Transaction>[] = []) {
     fetchAccounts: vi.fn(),
     fetchAccount: vi.fn(async () => ({ name: "Cartão novo", type: "CREDIT", number: "1234" })),
     fetchAllTransactions: vi.fn(async () => transactions),
+    fetchInvestments: vi.fn(async () => ({ results: [], page: 1, total: 0, totalPages: 1 })),
+    fetchAllInvestmentTransactions: vi.fn(async () => []),
   }
 }
 
@@ -73,6 +75,17 @@ const run = (admin: AdminClient, pluggy: ReturnType<typeof fakePluggy>, e: Plugg
   handleEvent(admin, pluggy as unknown as PluggyApi, e)
 
 describe("handleEvent", () => {
+  it("quando o banco atualiza, busca os investimentos do item conhecido", async () => {
+    const { admin } = fakeAdmin({ pluggy_item: [{ item_id: "item-1", client_id: 2 }] })
+    const pluggy = fakePluggy()
+    const e = event({ event: "item/updated", accountId: undefined })
+    expect(await run(admin, pluggy, e)).toBe("processed")
+    expect(pluggy.fetchInvestments).toHaveBeenCalledWith("item-1", undefined, { page: 1, pageSize: 500 })
+    const unknown = fakePluggy()
+    expect(await run(fakeAdmin({}).admin, unknown, e)).toBe("unlinked")
+    expect(unknown.fetchInvestments).not.toHaveBeenCalled()
+  })
+
   it("grava em staging as transações criadas, classificadas pelas regras do cliente", async () => {
     const { admin, rpc, calls } = fakeAdmin({
       pluggy_account: [LINK],
@@ -155,7 +168,7 @@ describe("handleEvent", () => {
 
   it("ignora eventos que não são de transação", async () => {
     const { admin, rpc } = fakeAdmin({ pluggy_account: [LINK] })
-    expect(await run(admin, fakePluggy(), event({ event: "item/updated" }))).toBe("ignored")
+    expect(await run(admin, fakePluggy(), event({ event: "item/error" }))).toBe("ignored")
     expect(rpc).not.toHaveBeenCalled()
   })
 })

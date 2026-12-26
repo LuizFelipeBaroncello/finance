@@ -7,7 +7,6 @@ import {
   Building2,
   ChevronRight,
   History,
-  House,
   Landmark,
   LogOut,
   Plus,
@@ -18,9 +17,8 @@ import {
   Wand2,
 } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
-import { addPluggyItem, linkPluggyAccount } from "@/app/(app)/accounts/pluggy-actions";
+import { linkPluggyAccount } from "@/app/(app)/accounts/pluggy-actions";
 import { useCurrencyVisibility } from "@/lib/currency";
-import { todayInAppTz } from "@/lib/dates";
 import { normalizeText } from "@/lib/transactions/rules";
 import { db } from "../_data/db";
 import { deleteRow, saveRow, saveRule, updateRule, useSave } from "../_data/mutations";
@@ -33,10 +31,11 @@ import {
   useProvisionalCount,
   useRules,
 } from "../_data/queries";
-import { addDays } from "../_lib/periods";
+import { disablePush, enablePush, readPushState, type PushState } from "../_data/push";
 import type { Account, Category, Kind, Rule } from "../_lib/types";
 import { CategoryTile, macroColor } from "../_ui/category";
 import { CategoryPicker } from "../_ui/category-picker";
+import { ConnectSheet } from "../_ui/connect-sheet";
 import {
   Button,
   Card,
@@ -145,13 +144,9 @@ function Main() {
             checked={hidden}
             onChange={toggle}
           />
+          <PushToggle />
         </Card>
         <Card className="py-3">
-          <Link href="/next-home" className={linkClass}>
-            <Icon><House className="size-5" /></Icon>
-            <span className="flex-1">Próximo imóvel</span>
-            <span className="text-[13px] font-normal text-n-ink-2">versão antiga</span>
-          </Link>
           <Link href="/dashboard" className={linkClass}>
             <Icon><History className="size-5" /></Icon>
             <span className="flex-1">Abrir a versão antiga</span>
@@ -165,6 +160,36 @@ function Main() {
         </Card>
       </div>
     </>
+  );
+}
+
+const PUSH_HINT: Record<PushState, string> = {
+  on: "Este aparelho recebe um aviso de manhã, no dia do vencimento",
+  off: "Receba neste aparelho, de manhã, as contas que vencem no dia",
+  install: "No iPhone, adicione o app à Tela de Início e abra por lá para ligar",
+  unsupported: "Este navegador não recebe avisos",
+  blocked: "Bloqueado no navegador. Libere as notificações deste site para ligar",
+  unset: "Falta configurar as chaves de aviso no servidor",
+};
+
+function PushToggle() {
+  const push = useQuery({ queryKey: keys.push, queryFn: readPushState });
+  const { run, pending } = useSave();
+  if (!push.data) return null;
+  const locked = push.data !== "on" && push.data !== "off";
+  return (
+    <Toggle
+      label="Avisar no dia das contas"
+      hint={PUSH_HINT[push.data]}
+      checked={push.data === "on"}
+      disabled={locked || pending}
+      onChange={(on) =>
+        void run((qc) => (on ? enablePush(qc) : disablePush()), {
+          invalidate: [keys.push],
+          done: on ? "Avisos ligados neste aparelho" : "Avisos desligados neste aparelho",
+        })
+      }
+    />
   );
 }
 
@@ -447,59 +472,6 @@ function Connections({ accounts }: { accounts: Account[] }) {
       </Card>
       {add.key > 0 && <ConnectSheet key={add.key} open={add.open} onClose={add.close} />}
     </Gate>
-  );
-}
-
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-function ConnectSheet({ open, onClose }: SheetProps) {
-  const { run, pending } = useSave();
-  const [itemId, setItemId] = useState("");
-  const [from, setFrom] = useState(() => addDays(todayInAppTz(), -30));
-
-  async function save() {
-    const saved = await run(
-      async () => {
-        const result = await addPluggyItem(itemId.trim(), from);
-        if (result.error) throw new Error(result.error);
-      },
-      { invalidate: [keys.pluggy, keys.provisional], done: "Banco conectado. Escolha a conta de destino." },
-    );
-    if (saved) onClose();
-  }
-
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title="Conectar banco"
-      description="Conecte o banco no Meu Pluggy e cole aqui o Item ID."
-      footer={
-        <Footer
-          problem={!UUID.test(itemId.trim()) ? "Cole o Item ID" : !from ? "Informe a data" : null}
-          pending={pending}
-          onSave={save}
-        />
-      }
-    >
-      <div className="space-y-5">
-        <Field label="Item ID">
-          {(id) => (
-            <TextInput
-              id={id}
-              value={itemId}
-              onChange={(e) => setItemId(e.target.value)}
-              placeholder="00000000-0000-0000-0000-000000000000"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-          )}
-        </Field>
-        <Field label="Importar a partir de">
-          {(id) => <TextInput id={id} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />}
-        </Field>
-      </div>
-    </Sheet>
   );
 }
 

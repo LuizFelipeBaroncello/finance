@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brl, centsFromInput, compact, niceMax, parseDecimal, percent } from "./money";
+import { brl, centsFromInput, compact, niceMax, niceSpan, parseDecimal, percent } from "./money";
 import { NO_CATEGORY, change, cumulative, groupByDay, rollUpToMacro, sumByCategory, sumByDate, totals } from "./stats";
 import type { Kind, Tx } from "./types";
 
@@ -85,5 +85,16 @@ describe("dinheiro", () => {
   it("arredonda o teto do eixo para cima", () => {
     for (const v of [0.7, 9, 101, 1499, 5001, 98_000]) expect(niceMax(v)).toBeGreaterThanOrEqual(v);
     expect(niceMax(0)).toBe(1);
+  });
+
+  it("eixo que não parte do zero envolve os valores", () => {
+    for (const [low, high] of [[300_000, 340_000], [100, 100], [980, 1020], [51, 100], [299_999, 300_001]]) {
+      const [a, b, c] = niceSpan(low, high)!;
+      expect(a).toBeLessThanOrEqual(low);
+      expect(c).toBeGreaterThanOrEqual(high);
+      expect(b - a).toBeCloseTo(c - b);
+    }
+    expect(niceSpan(100, 900)).toBeNull();
+    expect(niceSpan(0, 900)).toBeNull();
   });
 });

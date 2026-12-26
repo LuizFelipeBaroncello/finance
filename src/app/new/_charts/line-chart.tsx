@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { niceMax } from "../_lib/money";
+import { niceMax, niceSpan } from "../_lib/money";
 import { Dot } from "../_ui/category";
 import { useFormat } from "../_ui/kit";
 import { Legend } from "./legend";
@@ -29,6 +29,7 @@ export function LineChart({
   summary,
   threshold,
   legend = true,
+  fit = false,
 }: {
   series: LineSeries[];
   /** Rótulo de cada posição do eixo X, usado no balão. */
@@ -41,18 +42,21 @@ export function LineChart({
   threshold?: { value: number; label: string };
   /** false quando quem usa já mostra nome e cor de cada série. */
   legend?: boolean;
+  /** Aproxima o eixo dos valores quando a variação é pequena perto do total. */
+  fit?: boolean;
 }) {
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
   const fmt = useFormat();
 
   const all = series.flatMap((s) => s.values);
-  const max = niceMax(Math.max(0, ...all, threshold?.value ?? 0));
+  const span = fit && all.length > 0 ? niceSpan(Math.min(...all), Math.max(...all)) : null;
+  const max = span ? span[2] : niceMax(Math.max(0, ...all, threshold?.value ?? 0));
   const lowest = Math.min(0, ...all);
-  const min = lowest < 0 ? -niceMax(-lowest) : 0;
+  const min = span ? span[0] : lowest < 0 ? -niceMax(-lowest) : 0;
   const count = labels.length;
   // O eixo ocupa só o que o maior rótulo pede ("R$ 850" ou "R$ 12,4 mil").
-  const axis = min < 0 ? [min, 0, max] : [0, max / 2, max];
+  const axis = span ?? (min < 0 ? [min, 0, max] : [0, max / 2, max]);
   const gutter = 14 + Math.max(...axis.map((v) => fmt.compact(v).length)) * 5.6;
   const plotW = Math.max(0, width - gutter - RIGHT);
   const plotH = height - TOP - BOTTOM;
@@ -62,7 +66,7 @@ export function LineChart({
     values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
 
   // Um negativo pequeno ficaria colado no zero: a linha some, a série não.
-  const grid = axis.filter((v) => v === 0 || Math.abs(y(v) - y(0)) > 14);
+  const grid = axis.filter((v) => span || v === 0 || Math.abs(y(v) - y(0)) > 14);
 
   function scrub(e: React.PointerEvent) {
     const box = e.currentTarget.getBoundingClientRect();
@@ -132,6 +136,8 @@ export function LineChart({
             {series.map(
               (s) =>
                 s.area &&
+                // Preenchido só vale a partir do zero: com o eixo aproximado a área mentiria.
+                !span &&
                 s.values.length > 1 && (
                   <path
                     key={`${s.name}-area`}

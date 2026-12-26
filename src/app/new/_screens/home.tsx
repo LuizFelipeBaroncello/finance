@@ -4,11 +4,10 @@ import { useMemo } from "react";
 import { ArrowRight, Inbox } from "lucide-react";
 import { todayInAppTz } from "@/lib/dates";
 import { Meter, Ring, StackBar } from "../_charts/bars";
-import { WeekBars, OUT_COLOR } from "../_charts/columns";
-import { CycleArc, CycleLegend } from "../_charts/cycle-arc";
-import { LineChart } from "../_charts/line-chart";
+import { WeekBars } from "../_charts/columns";
 import {
   useAssets,
+  useBillCells,
   useFreeSpending,
   useGoals,
   useLookups,
@@ -16,31 +15,25 @@ import {
   useProvisionalCount,
   useTransactions,
 } from "../_data/queries";
+import { dueNow } from "../_lib/bills";
 import { percent } from "../_lib/money";
 import {
   addDays,
-  capitalize,
   dayMonth,
-  daysBetween,
   monthName,
   periodOf,
   periodRange,
   shiftPeriod,
   weekday,
 } from "../_lib/periods";
-import {
-  change,
-  cumulative,
-  inRange,
-  rollUpToMacro,
-  sumByCategory,
-  sumByDate,
-  totals,
-} from "../_lib/stats";
+import { inRange, rollUpToMacro, sumByCategory, sumByDate } from "../_lib/stats";
 import type { Tx } from "../_lib/types";
 import { wealthSummary } from "../_lib/wealth";
-import { NEUTRAL, macroColor } from "../_ui/category";
+import { CellRow, useBillSheets } from "../_ui/bill-sheets";
+import { macroColor } from "../_ui/category";
+import { CycleView, PacePill, cyclePace } from "../_ui/cycle";
 import { BigMoney, Button, Card, Empty, Gate, Money, Skeleton, useFormat } from "../_ui/kit";
+import { MonthCard } from "../_ui/month-card";
 import { AvatarLink, HideToggle } from "../_ui/page";
 import { NavLink, go } from "../_ui/router";
 import { TxRow } from "../_ui/tx-row";
@@ -94,12 +87,13 @@ export function HomeScreen() {
           <div className="contents lg:grid lg:grid-cols-2 lg:gap-4">
             <FreeCard />
             <div className="order-2 flex flex-col gap-3 lg:order-none lg:gap-4">
+              <BillsCard today={today} />
               <ReviewBanner />
               <WeekCard txs={recent.txs} pending={recent.isPending} today={today} />
             </div>
           </div>
           <Gate on={[recent]} fallback={<Skeleton className="order-3 h-80 lg:order-none" />}>
-            <MonthCard txs={recent.txs} today={today} />
+            <MonthCard className="order-3 lg:order-none" txs={recent.txs} today={today} />
           </Gate>
           <Card
             className="order-6 lg:order-none"
@@ -154,38 +148,30 @@ function More({ href, children }: { href: string; children: React.ReactNode }) {
 
 function FreeCard() {
   const free = useFreeSpending();
-  const fmt = useFormat();
-  if (free.isPending) return <Skeleton className="order-1 h-[318px] lg:order-none" />;
+  if (free.isPending) return <Skeleton className="order-1 h-[380px] lg:order-none" />;
   if (!free.data || !free.plan?.plan) {
     return (
       <Card className="order-1 flex flex-col justify-center lg:order-none">
         <Empty
           title="Quanto dá para gastar hoje?"
-          action={<Button onClick={() => go("/new/planejar")}>Configurar uso livre</Button>}
+          action={<Button onClick={() => go("/new/planejar/livre")}>Configurar uso livre</Button>}
         >
           Diga quanto entra por mês para gastos livres e o app calcula o ritmo de cada dia.
         </Empty>
       </Card>
     );
   }
-  const { summary, cycle } = free.data;
+  const { summary } = free.data;
+  const pace = cyclePace(free.data, free.plan, free.today);
   return (
-    <Card className="order-1 pt-6 lg:order-none">
-      <CycleArc
-        days={cycle}
-        dailyEstimate={free.plan.plan.daily_estimate}
-        value={summary.canSpendThisCycle}
-        caption={
-          summary.nextPayday
-            ? `${fmt.brl(summary.dailyUntilPayday)} por dia até ${dayMonth(summary.nextPayday)}`
-            : "sem próximo aporte previsto"
-        }
-      />
-      <div className="mt-4">
-        <CycleLegend />
-      </div>
+    <Card
+      className="order-1 lg:order-none"
+      title="Ciclo atual"
+      action={pace && <PacePill pace={pace} />}
+    >
+      {pace && <CycleView free={free.data} pace={pace} />}
       <NavLink
-        href="/new/planejar"
+        href="/new/planejar/livre"
         className="mt-4 flex h-11 items-center justify-center gap-1.5 rounded-full bg-n-sunk text-[14px] font-medium hover:bg-n-line"
       >
         {!summary.firstNegative
@@ -195,6 +181,36 @@ function FreeCard() {
             : `Fica negativo em ${dayMonth(summary.firstNegative)}, ver projeção`}
         <ArrowRight className="size-4" />
       </NavLink>
+    </Card>
+  );
+}
+
+/* ── Contas do dia ──────────────────────────────────────────────────────── */
+
+function BillsCard({ today }: { today: string }) {
+  const months = useMemo(() => [today.slice(0, 7)], [today]);
+  const { txs, view } = useBillCells(months);
+  const sheets = useBillSheets(today);
+  const due = useMemo(() => (view ? dueNow(view.data, txs.txs, today) : []), [view, txs.txs, today]);
+  // As folhas ficam montadas: pagar a última conta não pode fechá-las no susto.
+  if (due.length === 0) return sheets.node;
+  const now = due.filter((c) => c.status === "today").length;
+  return (
+    <Card
+      title={
+        now === due.length ? (now === 1 ? "Vence hoje" : "Vencem hoje") : now > 0 ? "Contas de hoje e atrasadas" : "Sem pagamento ainda"
+      }
+      action={<More href="/new/planejar">Mês</More>}
+    >
+      <ul className="-my-2 divide-y">
+        {due.slice(0, 4).map((c) => (
+          <li key={`${c.bill.id}:${c.month}`}>
+            <CellRow cell={c} onClick={() => sheets.openCell(c)} />
+          </li>
+        ))}
+      </ul>
+      {due.length > 4 && <p className="mt-3 text-[14px] text-n-ink-2">e mais {due.length - 4}</p>}
+      {sheets.node}
     </Card>
   );
 }
@@ -243,77 +259,6 @@ function WeekCard({ txs, pending, today }: { txs: Tx[]; pending: boolean; today:
       action={<Money value={total} className="text-[16px] font-semibold" />}
     >
       <WeekBars data={days} />
-    </Card>
-  );
-}
-
-/* ── Mês ────────────────────────────────────────────────────────────────── */
-
-function MonthCard({ txs, today }: { txs: Tx[]; today: string }) {
-  const fmt = useFormat();
-  const month = periodOf(today, "month");
-  const before = shiftPeriod(month, -1);
-  const view = useMemo(() => {
-    const current = periodRange(month);
-    const previous = periodRange(before);
-    const now = inRange(txs, current);
-    const past = inRange(txs, previous);
-    const nowLine = cumulative(sumByDate(now, "debit"), current, today);
-    const pastLine = cumulative(sumByDate(past, "debit"), previous);
-    const samePoint = pastLine[Math.min(nowLine.length, pastLine.length) - 1] ?? 0;
-    return {
-      totals: totals(now),
-      nowLine,
-      pastLine,
-      delta: change(nowLine[nowLine.length - 1] ?? 0, samePoint),
-      days: Math.max(
-        daysBetween(current.from, current.to),
-        daysBetween(previous.from, previous.to),
-      ) + 1,
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- month/before derivam de today
-  }, [txs, today]);
-
-  const name = capitalize(monthName(month.index));
-  const beforeName = capitalize(monthName(before.index));
-  return (
-    <Card
-      className="order-3 lg:order-none"
-      title={`Gastos de ${monthName(month.index)}`}
-      action={<More href="/new/analises">Análises</More>}
-    >
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div>
-          <BigMoney value={view.totals.out} className="text-[34px] leading-none" />
-          {view.delta !== null && (
-            <p className="mt-2 text-[14px] text-n-ink-2">
-              <strong className={view.delta > 0 ? "font-semibold text-n-warn" : "font-semibold text-n-good"}>
-                {percent(Math.abs(view.delta))} {view.delta > 0 ? "a mais" : "a menos"}
-              </strong>{" "}
-              que {monthName(before.index)} até este dia
-            </p>
-          )}
-        </div>
-        <dl className="flex gap-6 text-[14px]">
-          <div>
-            <dt className="text-n-ink-2">Entrou</dt>
-            <dd className="text-[16px] font-semibold text-n-good">{fmt.brl(view.totals.in)}</dd>
-          </div>
-          <div>
-            <dt className="text-n-ink-2">Sobrou</dt>
-            <dd className="text-[16px] font-semibold">{fmt.brl(view.totals.net)}</dd>
-          </div>
-        </dl>
-      </div>
-      <LineChart
-        summary={`Gasto acumulado em ${name} comparado com ${beforeName}`}
-        labels={Array.from({ length: view.days }, (_, i) => `Até o dia ${i + 1}`)}
-        ticks={[0, 9, 19, view.days - 1].map((at) => ({ at, label: `dia ${at + 1}` }))}
-        series={[
-          { name: beforeName, color: NEUTRAL, values: view.pastLine, muted: true },
-          { name, color: OUT_COLOR, values: view.nowLine, area: true },
-        ]}
-      />
     </Card>
   );
 }

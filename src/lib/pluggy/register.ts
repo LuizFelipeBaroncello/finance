@@ -19,9 +19,17 @@ export function belongsToAnotherUser(
   return clientUserId.toLowerCase() !== userId.toLowerCase();
 }
 
+export type RegisteredItem = {
+  clientId: number;
+  links: PluggyAccountLink[];
+  /** Itens antigos do mesmo banco, trocados por este. */
+  replacedItemIds: string[];
+};
+
 /**
- * Registra as contas de um item do Pluggy para o usuário logado (via RLS) e
- * devolve os vínculos. Um vínculo existente mantém a conta de destino dele.
+ * Registra um item do Pluggy e as contas dele para o usuário logado (via RLS) e
+ * devolve os vínculos. Um vínculo existente mantém a conta de destino dele. Uma
+ * corretora pode não ter conta nenhuma, só investimentos.
  */
 export async function registerItem(
   supabase: SessionClient,
@@ -33,7 +41,7 @@ export async function registerItem(
     /** Destino das contas que ainda não têm um. */
     defaultAccountId?: number;
   },
-): Promise<PluggyAccountLink[]> {
+): Promise<RegisteredItem> {
   const item = await pluggy.fetchItem(opts.itemId);
   if (belongsToAnotherUser(item.clientUserId, opts.userId)) {
     throw new Error("Este item do Pluggy pertence a outro usuário.");
@@ -47,8 +55,26 @@ export async function registerItem(
 
   const { results: accounts } = await pluggy.fetchAccounts(opts.itemId);
   if (accounts.length === 0) {
-    throw new Error("Nenhuma conta encontrada neste item do Pluggy.");
+    const { total } = await pluggy.fetchInvestments(opts.itemId, undefined, { pageSize: 1 });
+    if (total === 0) throw new Error("Nenhuma conta ou investimento neste item do Pluggy.");
   }
+
+  const { error: itemError } = await supabase
+    .from("pluggy_item")
+    .upsert(
+      { item_id: opts.itemId, client_id: client.client_id, name: item.connector?.name ?? null },
+      { onConflict: "item_id", ignoreDuplicates: true },
+    );
+  if (itemError) throw itemError;
+  // A RLS esconde o item que já é de outra pessoa.
+  const { data: owned, error: ownedError } = await supabase
+    .from("pluggy_item")
+    .select("item_id")
+    .eq("item_id", opts.itemId)
+    .maybeSingle();
+  if (ownedError) throw ownedError;
+  if (!owned) throw new Error("Este item do Pluggy já está vinculado a outro usuário.");
+  if (accounts.length === 0) return { clientId: client.client_id, links: [], replacedItemIds: [] };
 
   const { data: known, error: knownError } = await supabase
     .from("pluggy_account")
@@ -85,7 +111,8 @@ export async function registerItem(
   );
   if (insertError) throw insertError;
 
-  const replacedIds = accounts.flatMap(replacedBy).map((k) => k.pluggy_account_id);
+  const replaced = accounts.flatMap(replacedBy);
+  const replacedIds = replaced.map((k) => k.pluggy_account_id);
   if (replacedIds.length > 0) {
     const { error } = await supabase
       .from("pluggy_account")
@@ -112,5 +139,8 @@ export async function registerItem(
   if (links.length === 0) {
     throw new Error("Este item do Pluggy já está vinculado a outro usuário.");
   }
-  return links;
+  // Só some o item que ficou sem nenhuma conta.
+  const kept = new Set(known.filter((k) => !replacedIds.includes(k.pluggy_account_id)).map((k) => k.item_id));
+  const replacedItemIds = [...new Set(replaced.map((k) => k.item_id))].filter((id) => !kept.has(id));
+  return { clientId: client.client_id, links, replacedItemIds };
 }

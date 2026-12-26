@@ -364,17 +364,20 @@ export function Toggle({
   onChange,
   label,
   hint,
+  disabled,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
   hint?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
       className="flex min-h-12 w-full items-center justify-between gap-4 text-left"
     >
@@ -385,6 +388,7 @@ export function Toggle({
       <span
         className={cn(
           "relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors",
+          disabled && "opacity-45",
           checked ? "bg-n-accent" : "bg-[var(--n-track)]",
         )}
       >

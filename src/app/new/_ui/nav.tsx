@@ -7,6 +7,7 @@ import {
   Ellipsis,
   House,
   Inbox,
+  KeyRound,
   Landmark,
   Moon,
   PanelLeftClose,
@@ -58,11 +59,13 @@ const MORE: Item[] = [
   { href: "/new/ajustes/categorias", label: "Categorias", icon: Shapes },
   { href: "/new/ajustes/regras", label: "Regras", icon: Wand2 },
   { href: "/new/ajustes/instituicoes", label: "Instituições", icon: Building2 },
-  { href: "/next-home", label: "Próximo imóvel", icon: House },
+  { href: "/new/proximo", label: "Imóvel e carro", icon: KeyRound },
   SETTINGS,
 ];
 
 const sectionOf = (href: string) => href.replace(/^\/new\/?/, "");
+/** O próximo imóvel ou carro é uma aba de Planejar com endereço próprio. */
+const tabOf = (section: string) => (section === "proximo" ? "planejar" : section);
 
 /* ── Tema ───────────────────────────────────────────────────────────────── */
 
@@ -108,9 +111,9 @@ const TAB =
 export function TabBar({ section }: { section: string }) {
   const review = useProvisionalCount();
   const more = useSheet();
-  const inBar = [...START, ...END].some((i) => sectionOf(i.href) === section);
+  const inBar = [...START, ...END].some((i) => sectionOf(i.href) === tabOf(section));
   const tab = (item: Item) => {
-    const active = sectionOf(item.href) === section;
+    const active = sectionOf(item.href) === tabOf(section);
     const Icon = item.icon;
     return (
       <NavLink
@@ -182,15 +185,10 @@ function MoreSheet({ open, onClose, review }: { open: boolean; onClose: () => vo
           );
           const className =
             "relative flex h-24 flex-col items-center justify-center gap-2 rounded-3xl bg-n-sunk px-1 text-[13px] font-medium transition active:scale-[0.97]";
-          return item.href.startsWith("/new") ? (
+          return (
             <NavLink key={item.href} href={item.href} onClick={onClose} className={className}>
               {content}
             </NavLink>
-          ) : (
-            // Ainda só existe na interface antiga.
-            <a key={item.href} href={item.href} className={className}>
-              {content}
-            </a>
           );
         })}
       </nav>
@@ -228,7 +226,7 @@ export function Sidebar({ section }: { section: string }) {
       </div>
       <nav aria-label="Principal" className="flex flex-col gap-1">
         {SIDE.map((item) => {
-          const active = sectionOf(item.href) === section;
+          const active = sectionOf(item.href) === tabOf(section);
           const Icon = item.icon;
           const count = item === REVIEW ? review.data : 0;
           return (

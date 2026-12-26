@@ -8,16 +8,22 @@ import {
   type QueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
+import type { CarPlan } from "@/lib/car/engine";
 import { todayInAppTz } from "@/lib/dates";
+import { settingsFromRow } from "@/lib/housing/settings";
 import { classifyExistingRowsWith } from "@/lib/transactions/classify-existing";
 import type { ProvisionalRow } from "@/lib/transactions/types";
+import { cellKey, cellsOf, linkedIds, type BillData } from "../_lib/bills";
 import type { FreeSpendingPlan, PlannedExpense } from "../_lib/free-spending";
 import { computeFreeSpending, HISTORY_DAYS } from "../_lib/free-spending";
 import type { PeriodGoal } from "../_lib/goals";
+import type { Allocation, BufferEntry } from "../_lib/month-plan";
+import type { HomePosition } from "../_lib/next-home";
 import { addDays, type Range } from "../_lib/periods";
+import { growthSince, splitItems, splitTotals, type Snapshot, type SnapshotItems } from "../_lib/wealth-history";
 import { duplicateWindow, flagDuplicates } from "../_lib/review";
 import type { Account, Category, Kind, Macro, Rule, Tx } from "../_lib/types";
-import { db, maybe, must } from "./db";
+import { db, every, maybe, must, optional } from "./db";
 
 const PAGE = 1000;
 const LONG = 10 * 60_000;
@@ -37,7 +43,16 @@ export const keys = {
   plan: ["plan"] as const,
   goals: ["goals"] as const,
   periodGoals: ["period-goals"] as const,
+  bills: ["bills"] as const,
+  allocations: ["allocations"] as const,
+  buffer: ["buffer"] as const,
   assets: ["assets"] as const,
+  wealthHistory: ["wealth-history"] as const,
+  investmentMoves: ["investment-moves"] as const,
+  pluggyItems: ["pluggy-items"] as const,
+  housing: ["housing"] as const,
+  carPlan: ["car-plan"] as const,
+  push: ["push"] as const,
   pluggy: ["pluggy"] as const,
 };
 
@@ -486,25 +501,314 @@ export const periodGoalsQuery = queryOptions({
 export const useGoals = () => useQuery(goalsQuery);
 export const usePeriodGoals = () => useQuery(periodGoalsQuery);
 
+/* ── Contas previstas e caixa buffer ────────────────────────────────────── */
+
+export const billsQuery = queryOptions({
+  queryKey: keys.bills,
+  queryFn: async (): Promise<BillData> => {
+    const supabase = db();
+    const [bills, months] = await Promise.all([
+      must(supabase.from("planned_bill").select("*").order("due_day").order("planned_bill_id")),
+      every((from, to) =>
+        supabase
+          .from("planned_bill_month")
+          .select("planned_bill_id, month, amount, skipped, paid, trans_id")
+          .order("month")
+          .order("planned_bill_id")
+          .range(from, to),
+      ),
+    ]);
+    return {
+      bills: bills.map((b) => ({
+        id: b.planned_bill_id,
+        direction: b.direction,
+        name: b.name,
+        amount: Number(b.amount),
+        dueDay: b.due_day,
+        payment: b.payment,
+        months: b.months,
+        start: b.start_month.slice(0, 7),
+        end: b.end_month?.slice(0, 7) ?? null,
+        categoryId: b.category_id,
+        matchText: b.match_text ?? "",
+        notify: b.notify,
+      })),
+      months: new Map(
+        months.map((m) => {
+          const month = m.month.slice(0, 7);
+          return [
+            cellKey(m.planned_bill_id, month),
+            {
+              billId: m.planned_bill_id,
+              month,
+              amount: m.amount === null ? null : Number(m.amount),
+              skipped: m.skipped,
+              paid: m.paid,
+              txId: m.trans_id,
+            },
+          ];
+        }),
+      ),
+    };
+  },
+});
+
+export const allocationsQuery = queryOptions({
+  queryKey: keys.allocations,
+  queryFn: async (): Promise<Allocation[]> => {
+    const rows = await must(
+      db().from("month_allocation").select("*").order("month", { ascending: false }).order("month_allocation_id"),
+    );
+    return rows.map((a) => ({
+      id: a.month_allocation_id,
+      month: a.month.slice(0, 7),
+      name: a.name,
+      amount: Number(a.amount),
+      macroIds: a.macro_category_ids.map(Number),
+      categoryIds: a.category_ids.map(Number),
+    }));
+  },
+});
+
+export const bufferQuery = queryOptions({
+  queryKey: keys.buffer,
+  queryFn: async (): Promise<BufferEntry[]> => {
+    const rows = await every((from, to) =>
+      db()
+        .from("buffer_entry")
+        .select("buffer_entry_id, date, month, amount, note")
+        .order("date", { ascending: false })
+        .order("buffer_entry_id", { ascending: false })
+        .range(from, to),
+    );
+    return rows.map((e) => ({
+      id: e.buffer_entry_id,
+      date: e.date,
+      month: e.month?.slice(0, 7) ?? null,
+      amount: Number(e.amount),
+      note: e.note ?? "",
+    }));
+  },
+});
+
+export const useBills = () => useQuery(billsQuery);
+/** Contas de uma sequência de meses (YYYY-MM) com o extrato em volta, para os vínculos. */
+export function useBillCells(months: string[]) {
+  const today = todayInAppTz();
+  const bills = useBills();
+  const [first, last] = [months[0], months[months.length - 1]];
+  // Um mês de margem: a conta do dia 2 pode ter sido paga no fim do anterior.
+  const txs = useTransactions({ from: addDays(`${first}-01`, -31), to: addDays(`${last}-28`, 34) });
+  const data = bills.data;
+  const view = useMemo(
+    () =>
+      data && {
+        data,
+        cells: [...cellsOf(data, months, txs.txs, today).values()].flat(),
+        linked: linkedIds(data),
+      },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a sequência é definida pelas pontas
+    [data, first, last, txs.txs, today],
+  );
+  return { bills, txs, today, view };
+}
+
+export const useAllocations = () => useQuery(allocationsQuery);
+export const useBuffer = () => useQuery(bufferQuery);
+
 /* ── Patrimônio ─────────────────────────────────────────────────────────── */
 
 export const assetsQuery = queryOptions({
   queryKey: keys.assets,
   queryFn: async () => {
     const supabase = db();
-    const [fixed, variable, realEstate, vehicles, liabilities] = await Promise.all([
+    const [fixed, variable, realEstate, vehicles, liabilities, investments] = await Promise.all([
       must(supabase.from("fixed_income").select("*").order("investment_date", { ascending: false })),
       must(supabase.from("variable_income").select("*").order("ticker")),
       must(supabase.from("real_estate").select("*").order("purchase_date", { ascending: false })),
       must(supabase.from("vehicle").select("*").order("purchase_date", { ascending: false })),
       must(supabase.from("liability").select("*").order("start_date", { ascending: false })),
+      optional(supabase.from("investment").select("*").order("balance", { ascending: false })),
     ]);
-    return { fixed, variable, realEstate, vehicles, liabilities };
+    return { fixed, variable, realEstate, vehicles, liabilities, investments };
   },
 });
 
 export const useAssets = () => useQuery(assetsQuery);
 export type Assets = Awaited<ReturnType<NonNullable<typeof assetsQuery.queryFn>>>;
+
+const SNAPSHOT_COLUMNS =
+  "snapshot_date, fixed, variable, funds, real_estate, vehicles, debts, invested, source, notes" as const;
+
+/** Histórico do patrimônio, da foto mais antiga à mais nova. */
+export const wealthHistoryQuery = queryOptions({
+  queryKey: keys.wealthHistory,
+  queryFn: async (): Promise<Snapshot[]> => {
+    const rows = await every((from, to) =>
+      db().from("wealth_snapshot").select(SNAPSHOT_COLUMNS).order("snapshot_date").range(from, to),
+    );
+    return rows.map((s) => ({
+      date: s.snapshot_date,
+      fixed: Number(s.fixed),
+      variable: Number(s.variable),
+      funds: Number(s.funds),
+      realEstate: Number(s.real_estate),
+      vehicles: Number(s.vehicles),
+      debts: Number(s.debts),
+      invested: Number(s.invested),
+      source: s.source,
+      notes: s.notes ?? "",
+    }));
+  },
+});
+
+export const useWealthHistory = () => useQuery(wealthHistoryQuery);
+
+type RawItem = { k: string; id: number; n: string; v: number; c: number };
+
+/** Itens das fotos pedidas, em ordem de data. */
+export function useSnapshotItems(dates: string[]) {
+  return useQuery({
+    queryKey: [...keys.wealthHistory, "items", ...dates],
+    enabled: dates.length > 0,
+    queryFn: async (): Promise<SnapshotItems[]> => {
+      const rows = await must(
+        db().from("wealth_snapshot").select("snapshot_date, items").in("snapshot_date", dates).order("snapshot_date"),
+      );
+      return rows.map((r) => ({
+        date: r.snapshot_date,
+        items: (r.items as RawItem[]).map((i) => ({
+          kind: i.k,
+          id: i.id,
+          name: i.n,
+          value: Number(i.v),
+          cost: Number(i.c),
+        })),
+      }));
+    },
+  });
+}
+
+/** O que mudou desde `from`, com a parte de rendimento e a de aporte dos investimentos. */
+export function useGrowth(history: Snapshot[], from: string) {
+  const growth = growthSince(history, from);
+  const typed = growth?.start.source === "manual" || growth?.last.source === "manual";
+  const items = useSnapshotItems(growth && !typed ? [growth.start.date, growth.last.date] : []);
+  const split = !growth
+    ? null
+    : typed
+      ? splitTotals(growth.start, growth.last)
+      : items.data?.length === 2
+        ? splitItems(items.data[0].items, items.data[1].items)
+        : null;
+  return { growth, split };
+}
+
+/** Bancos e corretoras conectados, com a última busca de investimentos. */
+export const pluggyItemsQuery = queryOptions({
+  queryKey: keys.pluggyItems,
+  queryFn: () =>
+    must(db().from("pluggy_item").select("item_id, name, investments_synced_at").order("created_at")),
+});
+
+export function useInvestmentMoves(investmentId?: number, limit = 30) {
+  return useQuery({
+    queryKey: [...keys.investmentMoves, investmentId ?? "all", limit],
+    queryFn: async () => {
+      const query = db()
+        .from("investment_transaction")
+        .select("pluggy_transaction_id, investment_id, date, type, amount, description")
+        .order("date", { ascending: false })
+        .order("pluggy_transaction_id")
+        .limit(limit);
+      const rows = await must(investmentId === undefined ? query : query.eq("investment_id", investmentId));
+      return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
+    },
+  });
+}
+
+/* ── Próximo imóvel e carro ─────────────────────────────────────────────── */
+
+/** Premissas do imóvel e a última posição salva; null no que ainda não existe. */
+export const housingQuery = queryOptions({
+  queryKey: keys.housing,
+  queryFn: async () => {
+    const [settings, saved] = await Promise.all([
+      maybe(db().from("housing_settings").select("*").maybeSingle()),
+      maybe(
+        db().from("housing_snapshot").select("*").order("snapshot_date", { ascending: false }).limit(1).maybeSingle(),
+      ),
+    ]);
+    return {
+      settings: settingsFromRow(settings),
+      saved: saved && {
+        date: saved.snapshot_date,
+        position: {
+          invested: Number(saved.invested_total),
+          houseFund: Number(saved.house_fund ?? 0),
+          liquidReserve: Number(saved.liquid_reserve),
+          currentHomeValue: Number(saved.current_home_value),
+          currentHomeDebt: Number(saved.current_home_debt),
+          carValue: Number(saved.car_value),
+          fgtsBalance: Number(saved.fgts_balance),
+        } satisfies HomePosition,
+      },
+    };
+  },
+});
+
+export const useHousing = () => useQuery(housingQuery);
+
+/** Como `CarPlan`, com null no que vem do patrimônio e do extrato. */
+export type CarSettings = Omit<CarPlan, "tradeIn" | "monthlyIncome"> & {
+  tradeIn: number | null;
+  monthlyIncome: number | null;
+};
+
+export const CAR_DEFAULTS: CarSettings = {
+  price: 0,
+  tradeIn: null,
+  saved: 0,
+  monthlySaving: 0,
+  monthlyIncome: null,
+  maxIncomePct: 0.15,
+  purchaseCostsPct: 0.02,
+  interestMonthly: 0.017,
+  termMonths: 48,
+  insurancePctAnnual: 0.05,
+  taxPctAnnual: 0.04,
+  runningMonthly: 0,
+  depreciationAnnual: 0.1,
+  priceGrowthAnnual: 0.04,
+  returnAnnual: 0.1,
+};
+
+export const carPlanQuery = queryOptions({
+  queryKey: keys.carPlan,
+  queryFn: async (): Promise<CarSettings> => {
+    const row = await maybe(db().from("car_plan").select("*").maybeSingle());
+    if (!row) return CAR_DEFAULTS;
+    return {
+      price: Number(row.price),
+      tradeIn: row.trade_in === null ? null : Number(row.trade_in),
+      saved: Number(row.saved),
+      monthlySaving: Number(row.monthly_saving),
+      monthlyIncome: row.monthly_income === null ? null : Number(row.monthly_income),
+      maxIncomePct: Number(row.max_income_pct),
+      purchaseCostsPct: Number(row.purchase_costs_pct),
+      interestMonthly: Number(row.interest_monthly),
+      termMonths: row.term_months,
+      insurancePctAnnual: Number(row.insurance_pct_annual),
+      taxPctAnnual: Number(row.tax_pct_annual),
+      runningMonthly: Number(row.running_monthly),
+      depreciationAnnual: Number(row.depreciation_annual),
+      priceGrowthAnnual: Number(row.price_growth_annual),
+      returnAnnual: Number(row.return_annual),
+    };
+  },
+});
+
+export const useCarPlan = () => useQuery(carPlanQuery);
 
 /** O que quase toda tela usa; chamado uma vez ao abrir o app. */
 export function warmUp(qc: QueryClient) {
@@ -514,6 +818,7 @@ export function warmUp(qc: QueryClient) {
   void qc.prefetchQuery(categoriesQuery);
   void qc.prefetchQuery(macrosQuery);
   void qc.prefetchQuery(planQuery);
+  void qc.prefetchQuery(billsQuery);
   void qc.prefetchQuery(provisionalCountQuery);
   void qc.prefetchQuery(txYearQuery(year));
   // O resto espera a primeira pintura.
@@ -523,5 +828,6 @@ export function warmUp(qc: QueryClient) {
     void qc.prefetchQuery(goalsQuery);
     void qc.prefetchQuery(assetsQuery);
     void qc.prefetchQuery(firstDateQuery);
+    void qc.prefetchQuery(allocationsQuery);
   }, 1200);
 }

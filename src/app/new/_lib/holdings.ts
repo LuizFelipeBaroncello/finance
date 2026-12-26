@@ -33,6 +33,8 @@ export type Holding = {
   closedLabel: string;
   fields: HoldingField[];
   value: (row: RowValues) => number;
+  /** Coluna com o valor de hoje, a que muda ao atualizar o patrimônio. */
+  current: string;
   detail: (row: RowValues) => string;
   /** Preenche campos calculados quando `changed` muda. */
   derive?: (d: Draft, changed: string) => Draft;
@@ -124,7 +126,9 @@ export const HOLDINGS: Holding[] = [
     singular: "Novo título",
     closedBy: "is_redeemed",
     closedLabel: "resgatados",
-    value: (r) => num(r.is_redeemed ? (r.redemption_amount ?? r.invested_amount) : r.invested_amount),
+    value: (r) =>
+      num(r.is_redeemed ? (r.redemption_amount ?? r.invested_amount) : (r.current_value ?? r.invested_amount)),
+    current: "current_value",
     detail: (r) =>
       [
         rateText(r.rate_type, r.rate_value),
@@ -134,7 +138,8 @@ export const HOLDINGS: Holding[] = [
       { ...NAME, hint: "Ex.: CDB Banco Exemplo" },
       { name: "type", label: "Tipo", kind: "select", options: FIXED_TYPES, initial: "cdb", half: true },
       { ...INSTITUTION, half: true },
-      { name: "invested_amount", label: "Valor investido", kind: "money", required: true },
+      { name: "invested_amount", label: "Valor investido", kind: "money", required: true, half: true },
+      { name: "current_value", label: "Quanto vale hoje", kind: "money", half: true },
       { name: "rate_type", label: "Indexador", kind: "select", options: RATES, initial: "pos_cdi", half: true },
       { name: "rate_value", label: "Taxa", kind: "decimal", required: true, suffix: "%", half: true },
       { name: "investment_date", label: "Aplicado em", kind: "date", required: true, half: true },
@@ -153,7 +158,8 @@ export const HOLDINGS: Holding[] = [
     singular: "Novo ativo",
     closedBy: "is_sold",
     closedLabel: "vendidos",
-    value: (r) => num(r.is_sold ? (r.sell_total ?? r.total_invested) : r.total_invested),
+    value: (r) => num(r.is_sold ? (r.sell_total ?? r.total_invested) : (r.current_value ?? r.total_invested)),
+    current: "current_value",
     detail: (r) => `${label(ASSETS, r.asset_type)} · ${plain(r.quantity)} × ${brl(num(r.avg_price))}`,
     derive: (d, changed) => {
       if (changed !== "quantity" && changed !== "avg_price") return d;
@@ -170,6 +176,7 @@ export const HOLDINGS: Holding[] = [
       { name: "quantity", label: "Quantidade", kind: "decimal", required: true, half: true },
       { name: "avg_price", label: "Preço médio (R$)", kind: "decimal", required: true, half: true },
       { name: "total_invested", label: "Total investido", kind: "money", required: true, hint: "Quantidade × preço; ajuste se houve custos" },
+      { name: "current_value", label: "Quanto vale hoje", kind: "money", hint: "Em branco, conta o total investido" },
       { name: "investment_date", label: "Comprado em", kind: "date", required: true, half: true },
       { ...INSTITUTION, half: true },
       ...SOLD,
@@ -185,6 +192,7 @@ export const HOLDINGS: Holding[] = [
     closedBy: "is_sold",
     closedLabel: "vendidos",
     value: (r) => (r.is_sold ? num(r.sell_price ?? r.purchase_price) : estimated(r)),
+    current: "current_estimated_value",
     detail: (r) =>
       r.is_rental && r.monthly_rental_income
         ? `aluguel de ${brl(num(r.monthly_rental_income))} por mês`
@@ -211,6 +219,7 @@ export const HOLDINGS: Holding[] = [
     closedBy: "is_sold",
     closedLabel: "vendidos",
     value: (r) => (r.is_sold ? num(r.sell_price ?? r.purchase_price) : estimated(r)),
+    current: "current_estimated_value",
     detail: (r) =>
       [[r.brand, r.model, r.year].filter(Boolean).join(" "), sinceBought(r)].filter(Boolean).join(" · "),
     fields: [
@@ -235,6 +244,7 @@ export const HOLDINGS: Holding[] = [
     closedBy: "is_paid_off",
     closedLabel: "quitadas",
     value: (r) => num(r.is_paid_off ? r.original_amount : r.outstanding_balance),
+    current: "outstanding_balance",
     detail: (r) =>
       [
         r.total_installments

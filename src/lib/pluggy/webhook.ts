@@ -1,5 +1,6 @@
 import type { AdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/types";
+import { syncItemInvestments } from "./investments";
 import {
   LINK_COLUMNS,
   errorMessage,
@@ -75,11 +76,27 @@ async function findLink(
   return null;
 }
 
+/** O item foi (re)sincronizado no banco: atualiza os investimentos dele. */
+async function syncInvestments(admin: AdminClient, pluggy: PluggyApi, itemId: string): Promise<EventStatus> {
+  const { data: item, error } = await admin
+    .from("pluggy_item")
+    .select("item_id, client_id")
+    .eq("item_id", itemId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!item) return "unlinked";
+  await syncItemInvestments(admin, pluggy, item);
+  return "processed";
+}
+
 export async function handleEvent(
   admin: AdminClient,
   pluggy: PluggyApi,
   event: PluggyEvent,
 ): Promise<EventStatus> {
+  if ((event.event === "item/created" || event.event === "item/updated") && event.itemId) {
+    return syncInvestments(admin, pluggy, event.itemId);
+  }
   if (!event.event.startsWith("transactions/") || !event.accountId || !event.itemId) {
     return "ignored";
   }

@@ -18,6 +18,7 @@ const loaders = {
   importar: () => import("../_screens/import"),
   analises: () => import("../_screens/analysis"),
   planejar: () => import("../_screens/planning"),
+  proximo: () => import("../_screens/next"),
   patrimonio: () => import("../_screens/wealth"),
   ajustes: () => import("../_screens/settings"),
 };
@@ -37,6 +38,7 @@ const screens: Record<string, React.ComponentType> = {
   importar: dynamic(loaders.importar, { loading }),
   analises: dynamic(loaders.analises, { loading }),
   planejar: dynamic(loaders.planejar, { loading }),
+  proximo: dynamic(loaders.proximo, { loading }),
   patrimonio: dynamic(loaders.patrimonio, { loading }),
   ajustes: dynamic(loaders.ajustes, { loading }),
 };

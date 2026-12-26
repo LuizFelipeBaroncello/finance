@@ -2,9 +2,9 @@ import { updateSession } from "@/lib/supabase/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
-  // Chamado pelo Pluggy, sem sessão: a rota valida a assinatura. O redirect para
-  // /login contaria como falha de entrega.
-  if (request.nextUrl.pathname === "/api/pluggy/webhook") {
+  // Chamadas de fora, sem sessão: o webhook do Pluggy valida a assinatura e o cron
+  // da Vercel, o CRON_SECRET. O redirect para /login contaria como falha.
+  if (["/api/pluggy/webhook", "/api/cron/bills"].includes(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 
@@ -35,8 +35,9 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - sw.js e .webmanifest: o navegador os busca sem cookies de sessão
      * Feel free to modify this pattern to include more paths.
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw.js$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|webmanifest)$).*)",
   ],
 };
