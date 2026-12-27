@@ -103,6 +103,12 @@ describe("vínculo com o extrato", () => {
 });
 
 describe("avisos", () => {
+  it("não avisa a silenciada nem a de mais de dez dias", () => {
+    expect(dueNow(data([bill({ notify: false })]), [], today)).toEqual([]);
+    expect(dueNow(data([bill({ dueDay: 31 })]), [], today).map((c) => c.dueDate)).toEqual(["2026-05-31"]);
+    expect(dueNow(data([bill({ dueDay: 30 })]), [], today)).toEqual([]);
+  });
+
   it("hoje e atrasadas recentes, sem as pagas", () => {
     const d = data(
       [bill({}), bill({ id: 2, dueDay: 5 }), bill({ id: 3, dueDay: 25 }), bill({ id: 4, dueDay: 10 })],

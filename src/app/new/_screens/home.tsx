@@ -7,7 +7,7 @@ import { Meter, Ring, StackBar } from "../_charts/bars";
 import { WeekBars } from "../_charts/columns";
 import {
   useAssets,
-  useBillCells,
+  useBillAlerts,
   useFreeSpending,
   useGoals,
   useLookups,
@@ -15,7 +15,7 @@ import {
   useProvisionalCount,
   useTransactions,
 } from "../_data/queries";
-import { dueNow } from "../_lib/bills";
+import { useToday } from "../_data/today";
 import { percent } from "../_lib/money";
 import {
   addDays,
@@ -29,6 +29,7 @@ import {
 import { inRange, rollUpToMacro, sumByCategory, sumByDate } from "../_lib/stats";
 import type { Tx } from "../_lib/types";
 import { wealthSummary } from "../_lib/wealth";
+import { AlertsBell, openAlerts } from "../_ui/bill-alerts";
 import { CellRow, useBillSheets } from "../_ui/bill-sheets";
 import { macroColor } from "../_ui/category";
 import { CycleView, PacePill, cyclePace } from "../_ui/cycle";
@@ -51,7 +52,7 @@ function greeting() {
 }
 
 export function HomeScreen() {
-  const today = todayInAppTz();
+  const today = useToday();
   const month = periodOf(today, "month");
   const current = periodRange(month);
   const previous = periodRange(shiftPeriod(month, -1));
@@ -64,7 +65,7 @@ export function HomeScreen() {
     <>
       <header className="mb-4 flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[27px] font-normal leading-tight tracking-[-0.03em]">
+          <h1 className="line-clamp-2 text-[23px] font-normal leading-tight tracking-[-0.03em] lg:text-[27px]">
             {/* A saudação depende da hora: o HTML estático não tem como acertar. */}
             <span>{greeting()}</span>
             {firstName && (
@@ -77,6 +78,7 @@ export function HomeScreen() {
             {Number(today.slice(8))} de {monthName(month.index)}
           </p>
         </div>
+        <AlertsBell className="lg:hidden" />
         <HideToggle className="lg:hidden" />
         <AvatarLink className="lg:hidden" />
       </header>
@@ -87,7 +89,7 @@ export function HomeScreen() {
           <div className="contents lg:grid lg:grid-cols-2 lg:gap-4">
             <FreeCard />
             <div className="order-2 flex flex-col gap-3 lg:order-none lg:gap-4">
-              <BillsCard today={today} />
+              <BillsCard />
               <ReviewBanner />
               <WeekCard txs={recent.txs} pending={recent.isPending} today={today} />
             </div>
@@ -187,11 +189,9 @@ function FreeCard() {
 
 /* ── Contas do dia ──────────────────────────────────────────────────────── */
 
-function BillsCard({ today }: { today: string }) {
-  const months = useMemo(() => [today.slice(0, 7)], [today]);
-  const { txs, view } = useBillCells(months);
+function BillsCard() {
+  const { due, today } = useBillAlerts();
   const sheets = useBillSheets(today);
-  const due = useMemo(() => (view ? dueNow(view.data, txs.txs, today) : []), [view, txs.txs, today]);
   // As folhas ficam montadas: pagar a última conta não pode fechá-las no susto.
   if (due.length === 0) return sheets.node;
   const now = due.filter((c) => c.status === "today").length;
@@ -209,7 +209,11 @@ function BillsCard({ today }: { today: string }) {
           </li>
         ))}
       </ul>
-      {due.length > 4 && <p className="mt-3 text-[14px] text-n-ink-2">e mais {due.length - 4}</p>}
+      {due.length > 4 && (
+        <Button tone="soft" size="sm" className="mt-3" onClick={openAlerts}>
+          Ver mais {due.length - 4}
+        </Button>
+      )}
       {sheets.node}
     </Card>
   );

@@ -224,10 +224,10 @@ export function linkedIds(data: BillData) {
 
 const LATE_WINDOW = 10;
 
-/** O que merece atenção na tela inicial: vence hoje ou passou há pouco. */
+/** O que avisar no sino e no Início: vence hoje ou passou há pouco, sem pagamento. */
 export function dueNow(data: BillData, txs: Tx[], today: string): Cell[] {
   const months = [...new Set([addDays(today, -LATE_WINDOW).slice(0, 7), today.slice(0, 7)])];
-  return [...cellsOf(data, months, txs, today).values()]
+  return [...cellsOf({ ...data, bills: data.bills.filter((b) => b.notify) }, months, txs, today).values()]
     .flat()
     .filter((c) => c.status === "today" || (c.status === "late" && daysBetween(c.dueDate, today) <= LATE_WINDOW))
     .sort((a, b) => (a.dueDate < b.dueDate ? 1 : -1));

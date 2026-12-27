@@ -1486,68 +1486,6 @@ export type Database = {
           }
         ]
       }
-      push_subscription: {
-        Row: {
-          push_subscription_id: number
-          client_id: number
-          endpoint: string
-          p256dh: string
-          auth: string
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          push_subscription_id?: number
-          client_id: number
-          endpoint: string
-          p256dh: string
-          auth: string
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          push_subscription_id?: number
-          client_id?: number
-          endpoint?: string
-          p256dh?: string
-          auth?: string
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "push_subscription_client_id_fkey"
-            columns: ["client_id"]
-            referencedRelation: "client"
-            referencedColumns: ["client_id"]
-          }
-        ]
-      }
-      bill_notice: {
-        Row: {
-          planned_bill_id: number
-          month: string
-          sent_at: string
-        }
-        Insert: {
-          planned_bill_id: number
-          month: string
-          sent_at?: string
-        }
-        Update: {
-          planned_bill_id?: number
-          month?: string
-          sent_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bill_notice_planned_bill_id_fkey"
-            columns: ["planned_bill_id"]
-            referencedRelation: "planned_bill"
-            referencedColumns: ["planned_bill_id"]
-          }
-        ]
-      }
       pluggy_item: {
         Row: {
           item_id: string

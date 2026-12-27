@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
 import { warmUp } from "../_data/queries";
 import { HomeScreen } from "../_screens/home";
+import { AlertsHost } from "./bill-alerts";
 import { Empty, Skeleton } from "./kit";
 import { Sidebar, TabBar } from "./nav";
 import { usePrefsSync } from "./prefs";
@@ -91,6 +92,7 @@ export function NewApp() {
       </main>
       <TabBar section={section} />
       <TxSheetHost />
+      <AlertsHost />
       <Toasts />
     </>
   );

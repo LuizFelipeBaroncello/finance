@@ -31,7 +31,6 @@ import {
   useProvisionalCount,
   useRules,
 } from "../_data/queries";
-import { disablePush, enablePush, readPushState, type PushState } from "../_data/push";
 import type { Account, Category, Kind, Rule } from "../_lib/types";
 import { CategoryTile, macroColor } from "../_ui/category";
 import { CategoryPicker } from "../_ui/category-picker";
@@ -144,7 +143,6 @@ function Main() {
             checked={hidden}
             onChange={toggle}
           />
-          <PushToggle />
         </Card>
         <Card className="py-3">
           <Link href="/dashboard" className={linkClass}>
@@ -160,36 +158,6 @@ function Main() {
         </Card>
       </div>
     </>
-  );
-}
-
-const PUSH_HINT: Record<PushState, string> = {
-  on: "Este aparelho recebe um aviso de manhã, no dia do vencimento",
-  off: "Receba neste aparelho, de manhã, as contas que vencem no dia",
-  install: "No iPhone, adicione o app à Tela de Início e abra por lá para ligar",
-  unsupported: "Este navegador não recebe avisos",
-  blocked: "Bloqueado no navegador. Libere as notificações deste site para ligar",
-  unset: "Falta configurar as chaves de aviso no servidor",
-};
-
-function PushToggle() {
-  const push = useQuery({ queryKey: keys.push, queryFn: readPushState });
-  const { run, pending } = useSave();
-  if (!push.data) return null;
-  const locked = push.data !== "on" && push.data !== "off";
-  return (
-    <Toggle
-      label="Avisar no dia das contas"
-      hint={PUSH_HINT[push.data]}
-      checked={push.data === "on"}
-      disabled={locked || pending}
-      onChange={(on) =>
-        void run((qc) => (on ? enablePush(qc) : disablePush()), {
-          invalidate: [keys.push],
-          done: on ? "Avisos ligados neste aparelho" : "Avisos desligados neste aparelho",
-        })
-      }
-    />
   );
 }
 

@@ -18,7 +18,6 @@ export default defineConfig({
       "src/lib/after-login.test.ts",
       "src/lib/dates.test.ts",
       "src/lib/pluggy/**/*.test.ts",
-      "src/lib/push/**/*.test.ts",
       "src/lib/transactions/**/*.test.ts",
     ],
   },

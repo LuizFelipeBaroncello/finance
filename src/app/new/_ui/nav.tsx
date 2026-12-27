@@ -2,6 +2,7 @@
 
 import {
   ArrowLeftRight,
+  Bell,
   Building2,
   ChartNoAxesColumn,
   Ellipsis,
@@ -24,8 +25,9 @@ import {
 } from "lucide-react";
 import { useCurrencyVisibility } from "@/lib/currency";
 import { cn } from "@/lib/utils";
-import { useProfile, useProvisionalCount } from "../_data/queries";
+import { useBillAlerts, useProfile, useProvisionalCount } from "../_data/queries";
 import type { Theme } from "../_lib/prefs";
+import { AlertCount, alertsText, openAlerts } from "./bill-alerts";
 import { IconButton, Segmented, Toggle } from "./kit";
 import { HideToggle } from "./page";
 import { useRail, useTheme } from "./prefs";
@@ -39,10 +41,8 @@ const START: Item[] = [
   { href: "/new", label: "Início", icon: House },
   { href: "/new/extrato", label: "Extrato", icon: ArrowLeftRight },
 ];
-const END: Item[] = [
-  { href: "/new/analises", label: "Análises", icon: ChartNoAxesColumn },
-  { href: "/new/planejar", label: "Planejar", icon: Target },
-];
+const PLAN: Item = { href: "/new/planejar", label: "Planejar", icon: Target };
+const END: Item[] = [{ href: "/new/analises", label: "Análises", icon: ChartNoAxesColumn }, PLAN];
 const REVIEW: Item = { href: "/new/revisar", label: "Revisar", icon: Inbox };
 const IMPORT: Item = { href: "/new/importar", label: "Importar", icon: Upload };
 const WEALTH: Item = { href: "/new/patrimonio", label: "Patrimônio", icon: Landmark };
@@ -110,6 +110,7 @@ const TAB =
 /** Barra do celular: fica na altura do polegar, acima do indicador de início. */
 export function TabBar({ section }: { section: string }) {
   const review = useProvisionalCount();
+  const { due } = useBillAlerts();
   const more = useSheet();
   const inBar = [...START, ...END].some((i) => sectionOf(i.href) === tabOf(section));
   const tab = (item: Item) => {
@@ -124,6 +125,12 @@ export function TabBar({ section }: { section: string }) {
       >
         <Icon className="size-[22px]" strokeWidth={active ? 2.3 : 1.8} />
         {item.label}
+        {item === PLAN && due.length > 0 && (
+          <>
+            <AlertCount value={due.length} className="absolute left-[calc(50%+0.25rem)] top-0.5 ring-2 ring-n-night" />
+            <span className="sr-only">, {alertsText(due.length)}</span>
+          </>
+        )}
       </NavLink>
     );
   };
@@ -202,9 +209,14 @@ function MoreSheet({ open, onClose, review }: { open: boolean; onClose: () => vo
 
 /* ── Desktop ────────────────────────────────────────────────────────────── */
 
+const SIDE_ITEM =
+  "relative flex h-12 shrink-0 items-center gap-3 rounded-full px-4 text-[15px] font-medium transition n-rail:justify-center n-rail:px-0";
+const SIDE_COUNT = "ml-auto n-rail:absolute n-rail:right-0 n-rail:top-0";
+
 /** Recolhida (`n-rail:`) mostra só os ícones; os nomes seguem para leitores de tela. */
 export function Sidebar({ section }: { section: string }) {
   const review = useProvisionalCount();
+  const { due } = useBillAlerts();
   const profile = useProfile();
   const { rail, toggleRail } = useRail();
   return (
@@ -235,21 +247,35 @@ export function Sidebar({ section }: { section: string }) {
               href={item.href}
               title={rail ? item.label : undefined}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative flex h-12 shrink-0 items-center gap-3 rounded-full px-4 text-[15px] font-medium transition n-rail:justify-center n-rail:px-0",
-                active ? "bg-n-solid text-n-on-solid" : "text-n-ink hover:bg-n-sunk",
-              )}
+              className={cn(SIDE_ITEM, active ? "bg-n-solid text-n-on-solid" : "text-n-ink hover:bg-n-sunk")}
             >
               <Icon className="size-5 shrink-0" strokeWidth={1.9} />
               <span className="n-rail:sr-only">{item.label}</span>
               {!!count && (
-                <span className="ml-auto rounded-full bg-n-peach px-2 py-0.5 text-[12px] font-semibold text-n-ink n-rail:absolute n-rail:right-0 n-rail:top-0 n-rail:px-1.5 n-rail:text-[11px]">
+                <span
+                  className={cn(
+                    SIDE_COUNT,
+                    "rounded-full bg-n-peach px-2 py-0.5 text-[12px] font-semibold text-n-ink n-rail:px-1.5 n-rail:text-[11px]",
+                  )}
+                >
                   {count}
                 </span>
               )}
             </NavLink>
           );
         })}
+        <button
+          type="button"
+          onClick={openAlerts}
+          title={rail ? "Avisos" : undefined}
+          aria-haspopup="dialog"
+          className={cn(SIDE_ITEM, "text-left text-n-ink hover:bg-n-sunk")}
+        >
+          <Bell className="size-5 shrink-0" strokeWidth={1.9} />
+          <span className="n-rail:sr-only">Avisos</span>
+          <AlertCount value={due.length} className={SIDE_COUNT} />
+          {due.length > 0 && <span className="sr-only">, {alertsText(due.length)}</span>}
+        </button>
       </nav>
       <button
         type="button"

@@ -574,6 +574,7 @@ export function BillSheet({
         </Field>
         <Toggle
           label={incoming ? "Avisar no dia" : "Avisar no dia do vencimento"}
+          hint="No sino e no Início, dentro do app"
           checked={draft.notify}
           onChange={(notify) => patch({ notify })}
         />

@@ -30,6 +30,7 @@
   --color-n-bad-soft: #fde7e4;
   --color-n-warn: #b8480a;
   --color-n-orange: #f47230;
+  --color-n-alert: #d92d20;
 
   --shadow-n-float: 0 10px 30px -8px rgb(20 21 30 / 0.35);
   --ease-n: cubic-bezier(0.22, 1, 0.36, 1);

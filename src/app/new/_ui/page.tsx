@@ -17,6 +17,7 @@ import {
   type Period,
   type PeriodUnit,
 } from "../_lib/periods";
+import { AlertsBell } from "./bill-alerts";
 import { IconButton, Segmented } from "./kit";
 import { NavLink, go } from "./router";
 import { Sheet, useSheet } from "./sheet";
@@ -82,6 +83,7 @@ export function PageHeader({
         {sub && <p className="truncate text-[14px] text-n-ink-2">{sub}</p>}
       </div>
       {actions}
+      {!back && <AlertsBell className="lg:hidden" />}
       <HideToggle className="lg:hidden" />
       {!back && <AvatarLink className="lg:hidden" />}
     </header>

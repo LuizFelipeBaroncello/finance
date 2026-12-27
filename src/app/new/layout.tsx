@@ -8,7 +8,6 @@ const onest = Onest({ variable: "--font-onest", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Feed Level",
-  // No iPhone, só um app instalado com manifesto recebe avisos.
   manifest: "/new.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-180.png" },
   // Abre em tela cheia quando adicionado à Tela de Início do iPhone.

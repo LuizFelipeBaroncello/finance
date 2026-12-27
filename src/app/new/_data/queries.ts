@@ -13,7 +13,7 @@ import { todayInAppTz } from "@/lib/dates";
 import { settingsFromRow } from "@/lib/housing/settings";
 import { classifyExistingRowsWith } from "@/lib/transactions/classify-existing";
 import type { ProvisionalRow } from "@/lib/transactions/types";
-import { cellKey, cellsOf, linkedIds, type BillData } from "../_lib/bills";
+import { cellKey, cellsOf, dueNow, linkedIds, type BillData } from "../_lib/bills";
 import type { FreeSpendingPlan, PlannedExpense } from "../_lib/free-spending";
 import { computeFreeSpending, HISTORY_DAYS } from "../_lib/free-spending";
 import type { PeriodGoal } from "../_lib/goals";
@@ -24,6 +24,7 @@ import { growthSince, splitItems, splitTotals, type Snapshot, type SnapshotItems
 import { duplicateWindow, flagDuplicates } from "../_lib/review";
 import type { Account, Category, Kind, Macro, Rule, Tx } from "../_lib/types";
 import { db, every, maybe, must, optional } from "./db";
+import { useToday } from "./today";
 
 const PAGE = 1000;
 const LONG = 10 * 60_000;
@@ -52,7 +53,6 @@ export const keys = {
   pluggyItems: ["pluggy-items"] as const,
   housing: ["housing"] as const,
   carPlan: ["car-plan"] as const,
-  push: ["push"] as const,
   pluggy: ["pluggy"] as const,
 };
 
@@ -425,7 +425,7 @@ export const usePlan = () => useQuery(planQuery);
 
 /** Junta plano, gastos e categorias; `data` é null quando ainda não há plano. */
 export function useFreeSpending() {
-  const today = todayInAppTz();
+  const today = useToday();
   const plan = usePlan();
   const lookups = useLookups();
   const history = addDays(today, -HISTORY_DAYS);
@@ -594,7 +594,7 @@ export const bufferQuery = queryOptions({
 export const useBills = () => useQuery(billsQuery);
 /** Contas de uma sequência de meses (YYYY-MM) com o extrato em volta, para os vínculos. */
 export function useBillCells(months: string[]) {
-  const today = todayInAppTz();
+  const today = useToday();
   const bills = useBills();
   const [first, last] = [months[0], months[months.length - 1]];
   // Um mês de margem: a conta do dia 2 pode ter sido paga no fim do anterior.
@@ -611,6 +611,15 @@ export function useBillCells(months: string[]) {
     [data, first, last, txs.txs, today],
   );
   return { bills, txs, today, view };
+}
+
+/** O que pede atenção agora; é o que o contador vermelho mostra. */
+export function useBillAlerts() {
+  const month = useToday().slice(0, 7);
+  const months = useMemo(() => [month], [month]);
+  const { bills, txs, today, view } = useBillCells(months);
+  const due = useMemo(() => (view ? dueNow(view.data, txs.txs, today) : []), [view, txs.txs, today]);
+  return { due, bills, today };
 }
 
 export const useAllocations = () => useQuery(allocationsQuery);
