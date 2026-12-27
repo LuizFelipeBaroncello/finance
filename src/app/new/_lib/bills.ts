@@ -128,6 +128,9 @@ export type YearGrid = {
   year: MonthTotals;
 };
 
+/** Em quantos meses a conta existe; um mês pulado conta, para a linha não mudar de lugar. */
+const activeMonths = (cells: Cell[]) => cells.filter((c) => c.status !== "none" && c.status !== "settled").length;
+
 export function yearGrid(data: BillData, year: number, txs: Tx[], today: string): YearGrid {
   const months = monthsOfYear(year);
   const rows = [...cellsOf(data, months, txs, today)]
@@ -137,7 +140,9 @@ export function yearGrid(data: BillData, year: number, txs: Tx[], today: string)
       total: cells.reduce((s, c) => s + c.value, 0),
     }))
     // Conta que não existe neste ano não ocupa linha.
-    .filter((r) => r.cells.some((c) => c.status !== "none" && c.status !== "settled"));
+    .filter((r) => activeMonths(r.cells) > 0)
+    // As de todo mês primeiro e as de poucos meses no fim; no empate, fica a ordem do vencimento.
+    .sort((a, b) => activeMonths(b.cells) - activeMonths(a.cells));
   return {
     months,
     out: rows.filter((r) => r.bill.direction === "out"),

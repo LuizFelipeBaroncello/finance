@@ -55,6 +55,27 @@ describe("grade do ano", () => {
     expect(grid.out.map((r) => r.bill.id)).toEqual([1, 2]);
   });
 
+  it("mais meses primeiro; empate mantém a ordem e pular um mês não move a linha", () => {
+    const grid = yearGrid(
+      data(
+        [
+          bill({ id: 1, name: "Taxa de lixo", months: [3] }),
+          bill({ id: 2, name: "Condomínio" }),
+          bill({ id: 3, name: "IPVA", months: [2, 3, 4] }),
+          bill({ id: 4, name: "Curso", end: "2026-08" }),
+          bill({ id: 5, name: "Internet" }),
+          bill({ id: 6, name: "Bônus", direction: "in", months: [12] }),
+          bill({ id: 7, name: "Salário", direction: "in" }),
+        ],
+        [own({ billId: 2, skipped: true })],
+      ),
+      2026, [], today,
+    );
+    expect(grid.out.map((r) => r.bill.id)).toEqual([2, 5, 4, 3, 1]);
+    expect(grid.in.map((r) => r.bill.id)).toEqual([7, 6]);
+    expect(grid.totals[2].out).toBe(1000);
+  });
+
   it("dia 31 cai no fim do mês curto", () => {
     expect(dueDateOf({ dueDay: 31 }, "2026-02")).toBe("2026-02-28");
   });
