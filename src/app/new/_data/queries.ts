@@ -297,6 +297,30 @@ export function useTransactions({ from, to }: Range): TxResult {
   );
 }
 
+/** Uma lista por intervalo, na mesma ordem; baixa só os anos que eles tocam. */
+export function useTransactionsIn(ranges: Range[]) {
+  const years = new Set<number>();
+  for (const { from, to } of ranges) {
+    for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) years.add(y);
+  }
+  const all = useQueries({
+    queries: [...years].sort((a, b) => b - a).map(txYearQuery),
+    combine: combineYears,
+  });
+  // Os intervalos chegam em um array novo a cada desenho; o texto deles, não.
+  const key = ranges.map((r) => `${r.from} ${r.to}`).join();
+  return useMemo(
+    () => ({
+      ...all,
+      lists: key.split(",").map((range) => {
+        const [from, to] = range.split(" ");
+        return all.txs.filter((t) => t.date >= from && t.date <= to);
+      }),
+    }),
+    [all, key],
+  );
+}
+
 /** Primeira transação registrada; limita até onde os períodos podem voltar. */
 export const firstDateQuery = queryOptions({
   queryKey: ["tx-first-date"],

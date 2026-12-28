@@ -4,7 +4,7 @@ import { useState } from "react";
 import { niceMax, niceSpan } from "../_lib/money";
 import { Dot } from "../_ui/category";
 import { useFormat } from "../_ui/kit";
-import { Legend } from "./legend";
+import { Legend, LineMark, type Dash } from "./legend";
 import { useWidth } from "./use-width";
 
 export type LineSeries = {
@@ -14,7 +14,11 @@ export type LineSeries = {
   area?: boolean;
   /** Série de referência (ex.: mês anterior): mais fina e recuada. */
   muted?: boolean;
-  dash?: boolean;
+  dash?: Dash;
+  /** A linha principal entre muitas: mais grossa. */
+  strong?: boolean;
+  /** Recua quando outra linha está em destaque. */
+  faded?: boolean;
 };
 
 const TOP = 10;
@@ -153,10 +157,11 @@ export function LineChart({
                 d={path(s.values)}
                 fill="none"
                 stroke={s.color}
-                strokeWidth={2}
+                strokeWidth={s.strong ? 3 : 2}
+                opacity={s.faded ? 0.18 : undefined}
                 strokeLinecap={s.dash ? "butt" : "round"}
                 strokeLinejoin="round"
-                strokeDasharray={s.dash ? "5 3" : undefined}
+                strokeDasharray={s.dash === "dot" ? "2 3" : s.dash ? "5 3" : undefined}
               />
             ))}
             {active !== null && (
@@ -171,7 +176,7 @@ export function LineChart({
             {series.map((s) => {
               const last = s.values.length - 1;
               const at = active ?? last;
-              if (at < 0 || at > last || (active === null && s.muted)) return null;
+              if (at < 0 || at > last || s.faded || (active === null && s.muted)) return null;
               return (
                 <circle
                   key={s.name}
@@ -195,7 +200,13 @@ export function LineChart({
             {series.map((s) =>
               s.values[active] === undefined ? null : (
                 <p key={s.name} className="flex items-center gap-1.5 font-medium">
-                  <Dot color={s.color} className="size-2 ring-1 ring-white/60" />
+                  <span className="flex w-3.5 shrink-0 justify-center">
+                    {s.dash ? (
+                      <LineMark color={s.color} dash={s.dash} />
+                    ) : (
+                      <Dot color={s.color} className="size-2 ring-1 ring-white/60" />
+                    )}
+                  </span>
                   {named && <span className="min-w-0 flex-1 truncate font-normal text-white/80">{s.name}</span>}
                   <span className="whitespace-nowrap">{fmt.brl(s.values[active])}</span>
                 </p>

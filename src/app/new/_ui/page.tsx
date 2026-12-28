@@ -203,10 +203,42 @@ function PeriodSheet({
   units: PeriodUnit[];
 }) {
   const [unit, setUnit] = useState<PeriodUnit>(period.unit);
-  const [year, setYear] = useState(period.year);
+  return (
+    <Sheet open={open} onClose={onClose} title="Período">
+      {units.length > 1 && (
+        <Segmented
+          onCard
+          label="Tamanho do período"
+          value={unit}
+          onChange={setUnit}
+          options={units.map((u) => ({ value: u, label: UNIT_LABEL[u] }))}
+          className="mb-4"
+        />
+      )}
+      <PeriodGrid unit={unit} start={period.year} selected={(o) => samePeriod(o, period)} onPick={onChange} />
+    </Sheet>
+  );
+}
+
+/** Meses, trimestres ou semestres de um ano, ou a lista de anos. */
+export function PeriodGrid({
+  unit,
+  start,
+  selected,
+  disabled,
+  onPick,
+}: {
+  unit: PeriodUnit;
+  /** Ano que aparece primeiro. */
+  start: number;
+  selected: (p: Period) => boolean;
+  disabled?: (p: Period) => boolean;
+  onPick: (p: Period) => void;
+}) {
+  const [year, setYear] = useState(start);
   const first = useQuery(firstDateQuery);
   const now = periodOf(todayInAppTz(), unit);
-  const firstYear = Math.min(Number(first.data?.slice(0, 4) ?? now.year), period.year);
+  const firstYear = Math.min(Number(first.data?.slice(0, 4) ?? now.year), start);
 
   const options: Period[] =
     unit === "year"
@@ -222,17 +254,7 @@ function PeriodSheet({
         }));
 
   return (
-    <Sheet open={open} onClose={onClose} title="Período">
-      {units.length > 1 && (
-        <Segmented
-          onCard
-          label="Tamanho do período"
-          value={unit}
-          onChange={setUnit}
-          options={units.map((u) => ({ value: u, label: UNIT_LABEL[u] }))}
-          className="mb-4"
-        />
-      )}
+    <>
       {unit !== "year" && (
         <div className="mb-3 flex items-center justify-between">
           <IconButton label="Ano anterior" onClick={() => setYear(year - 1)}>
@@ -246,17 +268,18 @@ function PeriodSheet({
       )}
       <div className={cn("grid gap-2 pb-2", unit === "month" || unit === "year" ? "grid-cols-3" : "grid-cols-2")}>
         {options.map((o) => {
-          const selected = samePeriod(o, period);
+          const on = selected(o);
           return (
             <button
               key={`${o.year}-${o.index}`}
               type="button"
-              onClick={() => onChange(o)}
-              aria-pressed={selected}
+              onClick={() => onPick(o)}
+              aria-pressed={on}
+              disabled={disabled?.(o)}
               className={cn(
-                "h-12 rounded-2xl text-[15px] font-medium transition active:scale-[0.97]",
-                selected ? "bg-n-solid text-n-on-solid" : "bg-n-sunk hover:bg-n-line",
-                !selected && samePeriod(o, now) && "ring-2 ring-n-accent",
+                "h-12 rounded-2xl text-[15px] font-medium transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40",
+                on ? "bg-n-solid text-n-on-solid" : "bg-n-sunk hover:bg-n-line",
+                !on && samePeriod(o, now) && "ring-2 ring-n-accent",
               )}
             >
               {o.unit === "month" ? capitalize(monthName(o.index)) : periodLabel(o)}
@@ -264,6 +287,6 @@ function PeriodSheet({
           );
         })}
       </div>
-    </Sheet>
+    </>
   );
 }

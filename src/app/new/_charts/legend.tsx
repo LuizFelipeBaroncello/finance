@@ -26,7 +26,28 @@ export function Legend({
   );
 }
 
-export type LegendItem = { key: string; label: string; color: string; dash?: boolean };
+/** Traço de uma linha: tracejado e pontilhado separam as que repetem a cor. */
+export type Dash = boolean | "dot";
+
+/** Amostra da linha como ela aparece no gráfico. */
+export function LineMark({ color, dash, className }: { color: string; dash?: Dash; className?: string }) {
+  return (
+    <svg width="14" height="4" aria-hidden className={cn("shrink-0", className)}>
+      <line
+        x1="2"
+        x2="12"
+        y1="2"
+        y2="2"
+        stroke={color}
+        strokeWidth="4"
+        strokeLinecap={dash ? "butt" : "round"}
+        strokeDasharray={dash === "dot" ? "2 2" : dash ? "4 2" : undefined}
+      />
+    </svg>
+  );
+}
+
+export type LegendItem = { key: string; label: string; color: string; dash?: Dash };
 
 /** Quais séries estão desligadas. Desligar a última religa todas. */
 export function useHiddenSeries(keys: string[], initial: string[] = []) {
@@ -68,18 +89,7 @@ export function ToggleLegend({
               on ? "bg-n-sunk text-n-ink" : "text-n-ink-2 line-through hover:bg-n-sunk",
             )}
           >
-            <svg width="14" height="4" aria-hidden className={cn("shrink-0", !on && "opacity-35")}>
-              <line
-                x1="2"
-                x2="12"
-                y1="2"
-                y2="2"
-                stroke={i.color}
-                strokeWidth="4"
-                strokeLinecap={i.dash ? "butt" : "round"}
-                strokeDasharray={i.dash ? "4 2" : undefined}
-              />
-            </svg>
+            <LineMark color={i.color} dash={i.dash} className={on ? undefined : "opacity-35"} />
             <span className="truncate">{i.label}</span>
           </button>
         );
