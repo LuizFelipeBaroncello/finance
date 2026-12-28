@@ -5,7 +5,7 @@ import type { Category, Tx } from "./types";
 
 const today = "2026-06-15";
 const bill = (p: Partial<Bill>): Bill => ({
-  id: 1, direction: "out", name: "Aluguel", amount: 1500, dueDay: 5, payment: "debit", months: [], start: "2026-05", end: null, categoryId: null, matchText: "", notify: true, ...p,
+  id: 1, direction: "out", name: "Aluguel", amount: 1500, dueDay: 5, payment: "debit", months: [], start: "2026-05", end: null, categoryId: null, matchText: "", notify: true, fixed: true, ...p,
 });
 const bills = [bill({}), bill({ id: 2, name: "Internet", amount: 100, dueDay: 20 }), bill({ id: 3, name: "Salário", direction: "in", amount: 6000, dueDay: 1 })];
 const own: BillMonth[] = [
@@ -51,6 +51,31 @@ describe("plano do mês", () => {
     expect(curve[4]).toBe(250 + 1500);
     expect(curve[29]).toBeCloseTo(1500 + 1600);
     expect(plannedCurve({ cells: [], allocations: [], freeAmount: 600, month: { unit: "month", year: 2026, index: 6 } })).toBeNull();
+  });
+});
+
+describe("conta que não é fixa, desde 2027", () => {
+  const month = "2027-01";
+  const list = [bill({}), bill({ id: 2, name: "Cabelo", amount: 85, dueDay: 30, fixed: false }), bill({ id: 3, direction: "in", amount: 6000 })];
+  const at = (m: string) => [...cellsOf({ bills: list, months: new Map() }, [m], [], today).values()].flat();
+  const plan = (m: string, free: { amount: number; spent: number } | null) =>
+    monthPlan({ cells: at(m), allocations: [], free, txs: [], linked: new Set(), categories });
+
+  it("sai do uso livre, sem descontar duas vezes do disponível", () => {
+    const p = plan(month, { amount: 1000, spent: 0 });
+    expect(p.bills).toMatchObject({ expected: 1585, fromFree: 85 });
+    expect(p.available).toBe(4500);
+    expect(p.leftover).toBe(3500);
+  });
+
+  it("sem uso livre, ou antes de 2027, é uma conta como as outras", () => {
+    expect(plan(month, null).available).toBe(4415);
+    expect(plan("2026-12", { amount: 1000, spent: 0 }).available).toBe(4415);
+  });
+
+  it("curva prevista também não conta duas vezes", () => {
+    const curve = plannedCurve({ cells: at(month), allocations: [], freeAmount: 1000, month: { unit: "month", year: 2027, index: 1 } })!;
+    expect(curve[30]).toBeCloseTo(1500 + 1000);
   });
 });
 

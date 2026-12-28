@@ -263,6 +263,7 @@ const toBillRow = (b: BillDraft) => ({
   category_id: b.categoryId,
   match_text: b.matchText.trim() || null,
   notify: b.notify,
+  is_fixed: b.fixed,
 });
 
 export const saveBill = (qc: QueryClient, id: number | null, draft: BillDraft) =>
@@ -326,7 +327,7 @@ export async function createPastedBills(qc: QueryClient, pasted: PastedBill[]) {
       .from("planned_bill")
       .insert(
         pasted.map((p) => ({
-          ...toBillRow({ ...p, categoryId: null, matchText: "", notify: true }),
+          ...toBillRow({ ...p, categoryId: null, matchText: "", notify: true, fixed: true }),
           client_id,
         })),
       )

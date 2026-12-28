@@ -1,4 +1,4 @@
-import type { FreeSpendingPlan, PlannedExpense, ProjectedDay } from "./free-spending";
+import type { FreeSpendingPlan, ProjectedDay, Reserved } from "./free-spending";
 
 export type PaceState = "bonus" | "within" | "over" | "empty";
 
@@ -21,7 +21,7 @@ export const PACE_BONUS = 1000;
 export function paceOf(input: {
   cycle: ProjectedDay[];
   plan: FreeSpendingPlan;
-  planned: PlannedExpense[];
+  planned: Reserved[];
   balanceToday: number;
   today: string;
 }): Pace {
@@ -31,7 +31,7 @@ export function paceOf(input: {
   const inCycle = planned.filter(
     (p) => cycle.length > 0 && p.date >= cycle[0].date && p.date <= cycle[cycle.length - 1].date,
   );
-  const sum = (list: PlannedExpense[]) => list.reduce((s, p) => s + p.amount, 0);
+  const sum = (list: Reserved[]) => list.reduce((s, p) => s + p.amount, 0);
   const daily = plan.daily_estimate > 0 ? plan.daily_estimate : Math.max(0, inflow - sum(inCycle)) / days;
   const left = cycle.filter((d) => d.date > today).length;
   const slack = balanceToday - daily * left - sum(inCycle.filter((p) => p.date > today));

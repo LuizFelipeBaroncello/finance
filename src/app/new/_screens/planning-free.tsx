@@ -15,7 +15,8 @@ import {
   useSave,
 } from "../_data/mutations";
 import { keys, useFreeSpending, useLookups } from "../_data/queries";
-import type { FreeSpending, FreeSpendingPlan, PlannedExpense, ProjectedDay } from "../_lib/free-spending";
+import { FIXED_SINCE } from "../_lib/bills";
+import type { FreeSpending, FreeSpendingPlan, PlannedExpense, ProjectedDay, Reserved } from "../_lib/free-spending";
 import type { Pace } from "../_lib/pace";
 import {
   addDays,
@@ -87,7 +88,7 @@ export function FreeSpendingView() {
               <Planned items={free.plan.planned} today={free.today} />
             </div>
             <div className="contents lg:flex lg:flex-col lg:gap-4">
-              <DayByDay free={free.data} today={free.today} planned={free.plan.planned} />
+              <DayByDay free={free.data} today={free.today} planned={free.data.reserved} />
               <Tracking rows={free.data.tracking} today={free.today} plan={free.plan.plan} />
             </div>
           </div>
@@ -236,7 +237,7 @@ function DayByDay({
 }: {
   free: FreeSpending;
   today: string;
-  planned: PlannedExpense[];
+  planned: Reserved[];
 }) {
   const fmt = useFormat();
   const [month, setMonth] = useState(() => periodOf(today, "month"));
@@ -326,8 +327,8 @@ function DayByDay({
             <Line label={day.kind === "future" ? "Gasto previsto" : "Gasto real"} value={day.outflow} />
             {planned
               .filter((p) => p.date === day.date)
-              .map((p) => (
-                <Line key={p.free_spending_planned_id} label={`Planejado: ${p.description}`} value={p.amount} />
+              .map((p, i) => (
+                <Line key={i} label={`Planejado: ${p.description}`} value={p.amount} />
               ))}
             <Line label="Saldo no fim do dia" value={day.balance} strong />
           </dl>
@@ -611,6 +612,8 @@ function PlanSheet({
   const toggle = (list: number[], id: number) =>
     list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
+  // As macros só valem para os meses antes da regra das contas fixas.
+  const byCategory = draft.start_date < FIXED_SINCE;
   const problem =
     draft.monthly_amount <= 0
       ? "Informe o aporte"
@@ -618,7 +621,7 @@ function PlanSheet({
         ? "Informe o dia do aporte"
         : !draft.start_date
           ? "Informe o início"
-          : draft.macro_category_ids.length + draft.category_ids.length === 0
+          : byCategory && draft.macro_category_ids.length + draft.category_ids.length === 0
             ? "Escolha as categorias"
             : null;
 
@@ -686,25 +689,31 @@ function PlanSheet({
         </div>
         <div className="space-y-1.5">
           <p className="text-[14px] font-medium text-n-ink-2">O que conta como uso livre</p>
-          <div className="flex flex-wrap gap-2">
-            {lookups.macros.map((m) => (
-              <Chip
-                key={m.id}
-                active={draft.macro_category_ids.includes(m.id)}
-                onClick={() => patch({ macro_category_ids: toggle(draft.macro_category_ids, m.id) })}
-              >
-                {m.name}
+          <p className="text-[14px] text-n-ink-2">
+            A partir de {fullDate(FIXED_SINCE)}, toda despesa que não for de uma conta do planejamento marcada como
+            custo fixo.{byCategory && " Até lá, só estas macros e categorias:"}
+          </p>
+          {byCategory && (
+            <div className="flex flex-wrap gap-2">
+              {lookups.macros.map((m) => (
+                <Chip
+                  key={m.id}
+                  active={draft.macro_category_ids.includes(m.id)}
+                  onClick={() => patch({ macro_category_ids: toggle(draft.macro_category_ids, m.id) })}
+                >
+                  {m.name}
+                </Chip>
+              ))}
+              {draft.category_ids.map((id) => (
+                <Chip key={`c${id}`} active onClick={() => patch({ category_ids: toggle(draft.category_ids, id) })}>
+                  {lookups.category.get(id)?.name ?? `#${id}`} <X className="size-3.5" />
+                </Chip>
+              ))}
+              <Chip onClick={() => picker.show(true)}>
+                <Plus className="size-4" /> Categoria
               </Chip>
-            ))}
-            {draft.category_ids.map((id) => (
-              <Chip key={`c${id}`} active onClick={() => patch({ category_ids: toggle(draft.category_ids, id) })}>
-                {lookups.category.get(id)?.name ?? `#${id}`} <X className="size-3.5" />
-              </Chip>
-            ))}
-            <Chip onClick={() => picker.show(true)}>
-              <Plus className="size-4" /> Categoria
-            </Chip>
-          </div>
+            </div>
+          )}
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Começa em">

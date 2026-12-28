@@ -160,8 +160,9 @@ function Available({ plan, month, onIncome }: { plan: MonthPlan; month: string; 
     );
   }
   const over = plan.leftover < 0;
+  const bills = plan.bills.expected - plan.bills.fromFree;
   const parts = [
-    { key: "bills", label: "Contas", value: plan.bills.expected, color: PART.bills },
+    { key: "bills", label: "Contas", value: bills, color: PART.bills },
     { key: "slices", label: "Encaixado", value: plan.allocated, color: PART.slices },
     { key: "left", label: "Caixa buffer", value: Math.max(0, plan.leftover), color: PART.left },
   ];
@@ -172,7 +173,12 @@ function Available({ plan, month, onIncome }: { plan: MonthPlan; month: string; 
         className={cn("block text-[38px] leading-tight", plan.available < 0 && "text-n-bad")}
       />
       <p className="mt-1 text-[14px] text-n-ink-2">
-        <Money value={plan.income.expected} /> de entradas menos <Money value={plan.bills.expected} /> de contas
+        <Money value={plan.income.expected} /> de entradas menos <Money value={bills} /> de contas
+        {plan.bills.fromFree > 0 && (
+          <>
+            . Outros <Money value={plan.bills.fromFree} /> não são custo fixo e saem do uso livre
+          </>
+        )}
       </p>
       <StackBar parts={parts} className="mt-5" />
       <dl className="mt-3 grid grid-cols-3 gap-3">

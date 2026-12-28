@@ -1305,6 +1305,7 @@ export type Database = {
           category_id: number | null
           match_text: string | null
           notify: boolean
+          is_fixed: boolean
           created_at: string
           updated_at: string
         }
@@ -1322,6 +1323,7 @@ export type Database = {
           category_id?: number | null
           match_text?: string | null
           notify?: boolean
+          is_fixed?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -1339,6 +1341,7 @@ export type Database = {
           category_id?: number | null
           match_text?: string | null
           notify?: boolean
+          is_fixed?: boolean
           created_at?: string
           updated_at?: string
         }

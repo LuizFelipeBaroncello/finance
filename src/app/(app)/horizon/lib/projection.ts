@@ -61,7 +61,7 @@ export type ProjectionInput = {
   plan: FreeSpendingPlan
   /** Aporte por mês (YYYY-MM) que sobrescreve o valor padrão. */
   monthOverrides: Record<string, number>
-  planned: PlannedExpense[]
+  planned: Pick<PlannedExpense, "date" | "amount">[]
   /** Gasto real líquido por dia (YYYY-MM-DD). */
   realByDate: Record<string, number>
   today: string

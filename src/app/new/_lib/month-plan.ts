@@ -1,4 +1,4 @@
-import { isOpen, totalsOf, type BillData, type Cell } from "./bills";
+import { comesFromFree, isOpen, totalsOf, type BillData, type Cell } from "./bills";
 import { addDays, daysBetween, periodRange, type Period } from "./periods";
 import { totals } from "./stats";
 import type { Category, Tx } from "./types";
@@ -30,8 +30,9 @@ export type Slice = Allocation & { spent: number };
 
 export type MonthPlan = {
   income: { expected: number; received: number };
-  bills: { expected: number; paid: number; open: Cell[] };
-  /** Entradas menos contas: o que há para encaixar. */
+  /** `fromFree` é a parte das contas que sai do uso livre, por não ser fixa. */
+  bills: { expected: number; paid: number; fromFree: number; open: Cell[] };
+  /** Entradas menos as contas que não saem do uso livre: o que há para encaixar. */
   available: number;
   slices: Slice[];
   free: FreeSlice | null;
@@ -73,7 +74,12 @@ export function monthPlan(input: {
   const macro = new Map(categories.map((c) => [c.id, c.macroId]));
   const macroOf = (id: number) => macro.get(id) ?? null;
   const expected = totalsOf(cells);
-  const done = totalsOf(cells.filter((c) => c.status === "paid"));
+  const paid = cells.filter((c) => c.status === "paid");
+  const done = totalsOf(paid);
+  // Já estão no aporte do uso livre: descontadas de novo, contariam duas vezes.
+  const outOfFree = (list: Cell[]) => (free ? totalsOf(list.filter(comesFromFree)).out : 0);
+  const fromFree = outOfFree(cells);
+  const available = expected.net + fromFree;
   const loose = txs.filter((t) => !linked.has(t.id));
   const slices = allocations.map((a) => ({
     ...a,
@@ -82,15 +88,15 @@ export function monthPlan(input: {
   const allocated = slices.reduce((s, a) => s + a.amount, 0) + (free?.amount ?? 0);
   const real = totals(txs);
   const known =
-    done.out + slices.reduce((s, a) => s + a.spent, 0) + Math.max(0, free?.spent ?? 0);
+    done.out - outOfFree(paid) + slices.reduce((s, a) => s + a.spent, 0) + Math.max(0, free?.spent ?? 0);
   return {
     income: { expected: expected.in, received: done.in },
-    bills: { expected: expected.out, paid: done.out, open: cells.filter((c) => c.bill.direction === "out" && isOpen(c)) },
-    available: expected.net,
+    bills: { expected: expected.out, paid: done.out, fromFree, open: cells.filter((c) => c.bill.direction === "out" && isOpen(c)) },
+    available,
     slices,
     free,
     allocated,
-    leftover: expected.net - allocated,
+    leftover: available - allocated,
     unplanned: Math.max(0, real.out - known),
     actualNet: real.net,
   };
@@ -109,7 +115,9 @@ export function plannedCurve(input: {
   month: Period;
 }): number[] | null {
   const { cells, allocations, freeAmount, month } = input;
-  const bills = cells.filter((c) => c.bill.direction === "out" && c.expected > 0);
+  const bills = cells.filter(
+    (c) => c.bill.direction === "out" && c.expected > 0 && !(freeAmount > 0 && comesFromFree(c)),
+  );
   // Só com o uso livre a linha ficaria muito abaixo do gasto real: não compara.
   if (bills.length === 0 && allocations.length === 0) return null;
   const { from, to } = periodRange(month);

@@ -132,6 +132,13 @@ export function daysBetween(a: string, b: string) {
   return Math.round((toUtc(b).getTime() - toUtc(a).getTime()) / 86_400_000);
 }
 
+/** Meses (YYYY-MM) da primeira à última data, inclusive. */
+export function monthsBetween(from: string, to: string): string[] {
+  const months: string[] = [];
+  for (let m = `${from.slice(0, 7)}-01`; m <= to; m = `${addDays(m, 31).slice(0, 7)}-01`) months.push(m.slice(0, 7));
+  return months;
+}
+
 export function weekday(date: string) {
   return toUtc(date).getUTCDay();
 }

@@ -34,7 +34,7 @@ export function cyclePace(free: Free, plan: Plan, today: string): Pace | null {
     paceOf({
       cycle: free.cycle,
       plan: plan.plan,
-      planned: plan.planned,
+      planned: free.reserved,
       balanceToday: free.summary.balanceToday,
       today,
     })

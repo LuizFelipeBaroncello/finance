@@ -4,7 +4,7 @@ import type { Tx } from "./types";
 
 const today = "2026-06-10";
 const bill = (p: Partial<Bill>): Bill => ({
-  id: 1, direction: "out", name: "Luz", amount: 200, dueDay: 10, payment: "debit", months: [], start: "2026-01", end: null, categoryId: null, matchText: "", notify: true, ...p,
+  id: 1, direction: "out", name: "Luz", amount: 200, dueDay: 10, payment: "debit", months: [], start: "2026-01", end: null, categoryId: null, matchText: "", notify: true, fixed: true, ...p,
 });
 const own = (p: Partial<BillMonth>): BillMonth => ({ billId: 1, month: "2026-06", amount: null, skipped: false, paid: false, txId: null, ...p });
 const data = (bills: Bill[], months: BillMonth[] = []): BillData => ({

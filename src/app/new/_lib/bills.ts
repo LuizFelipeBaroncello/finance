@@ -21,6 +21,8 @@ export type Bill = {
   categoryId: number | null;
   matchText: string;
   notify: boolean;
+  /** Custo fixo: o pagamento não desconta do uso livre. */
+  fixed: boolean;
 };
 
 /** O que é próprio de um mês. */
@@ -56,6 +58,16 @@ export type Cell = {
 export const cellKey = (billId: number, month: string) => `${billId}:${month}`;
 export const isOpen = (c: Cell) => c.status === "late" || c.status === "today" || c.status === "due";
 export const happens = (c: Cell) => isOpen(c) || c.status === "paid";
+
+/**
+ * Desde quando o uso livre desconta tudo que não for conta marcada como fixa.
+ * Antes disso ele conta só as macros e categorias escolhidas no plano.
+ */
+export const FIXED_SINCE = "2027-01-01";
+
+/** Conta planejada que não é fixa: quem paga é o uso livre. */
+export const comesFromFree = (c: Cell) =>
+  c.bill.direction === "out" && !c.bill.fixed && c.month >= FIXED_SINCE.slice(0, 7);
 
 export const monthsOfYear = (year: number) =>
   Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
@@ -227,10 +239,14 @@ const byLikelihood = (a: Match, b: Match) =>
   b.score - a.score ||
   Math.abs(daysBetween(a.cell.dueDate, a.tx.date)) - Math.abs(daysBetween(b.cell.dueDate, b.tx.date));
 
-/** Pares seguros para vincular de uma vez; cada transação paga uma conta só. */
-export function autoMatches(cells: Cell[], txs: Tx[], linked: Set<number>, today: string): Match[] {
+/** Pares seguros para vincular de uma vez. */
+export const autoMatches = (cells: Cell[], txs: Tx[], linked: Set<number>, today: string) =>
+  pairUp(cells.filter(isOpen), txs, linked, today);
+
+/** Cada transação paga uma conta só. */
+function pairUp(cells: Cell[], txs: Tx[], linked: Set<number>, today: string): Match[] {
   const pairs = cells
-    .filter((c) => isOpen(c) && addDays(c.dueDate, -NEARBY * 4) <= today)
+    .filter((c) => addDays(c.dueDate, -NEARBY * 4) <= today)
     .flatMap((c) => candidatesFor(c, txs, linked, today))
     .filter((m) => m.score >= STRONG)
     .sort(byLikelihood);
@@ -247,6 +263,19 @@ export function autoMatches(cells: Cell[], txs: Tx[], linked: Set<number>, today
 
 export function linkedIds(data: BillData) {
   return new Set([...data.months.values()].flatMap((m) => (m.txId === null ? [] : [m.txId])));
+}
+
+/**
+ * Transações que são custo fixo: as vinculadas a uma conta fixa e as que batem com
+ * segurança com uma ainda sem vínculo, para o uso livre não cair até alguém confirmar.
+ */
+export function fixedTxIds(data: BillData, cells: Cell[], txs: Tx[], today: string): Set<number> {
+  const fixed = new Set(data.bills.filter((b) => b.fixed).map((b) => b.id));
+  const linked = [...data.months.values()].flatMap((m) => (m.txId !== null && fixed.has(m.billId) ? [m.txId] : []));
+  // As não fixas também disputam os pares: sem elas, a transação de uma cairia na outra.
+  const unlinked = cells.filter((c) => c.bill.direction === "out" && happens(c) && c.own?.txId == null);
+  const matched = pairUp(unlinked, txs, linkedIds(data), today).filter((m) => m.cell.bill.fixed);
+  return new Set([...linked, ...matched.map((m) => m.tx.id)]);
 }
 
 /* ── Avisos ─────────────────────────────────────────────────────────────── */

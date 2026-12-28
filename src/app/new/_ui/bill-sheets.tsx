@@ -7,7 +7,9 @@ import { cn } from "@/lib/utils";
 import { deleteRow, saveBill, saveBillMonth, useSave, type BillDraft } from "../_data/mutations";
 import { keys, useBillCells, useLookups } from "../_data/queries";
 import {
+  FIXED_SINCE,
   candidatesFor,
+  comesFromFree,
   isOpen,
   matchScore,
   type Bill,
@@ -16,7 +18,7 @@ import {
   type CellStatus,
   type Direction,
 } from "../_lib/bills";
-import { capitalize, dayMonth, monthName, periodOf, periodShort, shiftPeriod, type Period } from "../_lib/periods";
+import { capitalize, dayMonth, monthName, periodLabel, periodOf, periodShort, shiftPeriod, type Period } from "../_lib/periods";
 import type { Tx } from "../_lib/types";
 import {
   BigMoney,
@@ -395,6 +397,7 @@ export function BillSheet({
         categoryId: null,
         matchText: "",
         notify: true,
+        fixed: true,
       },
   );
   const [day, setDay] = useState(String(draft.dueDay));
@@ -498,6 +501,18 @@ export function BillSheet({
               { value: "debit", label: "Débito, Pix, boleto" },
               { value: "card", label: "Cartão" },
             ]}
+          />
+        )}
+        {!incoming && (
+          <Toggle
+            label="Contar como custo fixo"
+            hint={
+              draft.fixed
+                ? "O pagamento não desconta do uso livre"
+                : `O pagamento desconta do uso livre, a partir de ${periodLabel(monthOf(FIXED_SINCE.slice(0, 7))).toLowerCase()}`
+            }
+            checked={draft.fixed}
+            onChange={(fixed) => patch({ fixed })}
           />
         )}
         <div className="space-y-3">
@@ -605,6 +620,7 @@ export function CellRow({ cell, onClick }: { cell: Cell; onClick: () => void }) 
             {capitalize(statusText(cell))}
           </span>
           {cell.bill.direction === "out" && cell.bill.payment === "card" && " · cartão"}
+          {comesFromFree(cell) && " · sai do uso livre"}
         </>
       }
       value={<Money value={cell.value} className={cell.status === "skipped" ? "text-n-ink-3" : undefined} />}

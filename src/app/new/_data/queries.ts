@@ -447,29 +447,31 @@ export const planQuery = queryOptions({
 
 export const usePlan = () => useQuery(planQuery);
 
-/** Junta plano, gastos e categorias; `data` é null quando ainda não há plano. */
+/** Junta plano, contas, gastos e categorias; `data` é null quando ainda não há plano. */
 export function useFreeSpending() {
   const today = useToday();
   const plan = usePlan();
+  const bills = useBills();
   const lookups = useLookups();
   const history = addDays(today, -HISTORY_DAYS);
   const start = plan.data?.plan?.start_date;
   const txs = useTransactions({ from: start && start < history ? start : history, to: today });
 
-  const isPending = plan.isPending || txs.isPending || lookups.queries.some((q) => q.isPending);
-  const error = plan.error ?? txs.error ?? lookups.queries.find((q) => q.error)?.error ?? null;
+  const isPending = plan.isPending || bills.isPending || txs.isPending || lookups.queries.some((q) => q.isPending);
+  const error = plan.error ?? bills.error ?? txs.error ?? lookups.queries.find((q) => q.error)?.error ?? null;
 
   const data = useMemo(() => {
-    if (isPending || error || !plan.data?.plan) return null;
+    if (isPending || error || !plan.data?.plan || !bills.data) return null;
     return computeFreeSpending({
       plan: plan.data.plan,
       monthOverrides: plan.data.monthOverrides,
       planned: plan.data.planned,
+      bills: bills.data,
       txs: txs.txs,
       categories: lookups.categories,
       today,
     });
-  }, [isPending, error, plan.data, txs.txs, lookups.categories, today]);
+  }, [isPending, error, plan.data, bills.data, txs.txs, lookups.categories, today]);
 
   return {
     data,
@@ -479,6 +481,7 @@ export function useFreeSpending() {
     error,
     refetch: () => {
       void plan.refetch();
+      void bills.refetch();
       txs.refetch();
     },
   };
@@ -556,6 +559,7 @@ export const billsQuery = queryOptions({
         categoryId: b.category_id,
         matchText: b.match_text ?? "",
         notify: b.notify,
+        fixed: b.is_fixed,
       })),
       months: new Map(
         months.map((m) => {
