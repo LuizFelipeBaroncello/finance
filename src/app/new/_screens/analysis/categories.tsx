@@ -26,7 +26,7 @@ import { Sheet, useSheet } from "../../_ui/sheet";
 import { createStore } from "../../_ui/store";
 import { StatementLink, openStatement } from "../../_ui/tx-filter";
 import { TxRow, categoryColor, type Lookups } from "../../_ui/tx-row";
-import { Delta, KindSwitch, categoriesOf, comparisonLabel, usePeriodPair, type FlowKind } from "./shared";
+import { Delta, KindSwitch, comparisonLabel, usePeriodPair, type FlowKind } from "./shared";
 
 type Grouping = "category" | "macro";
 type Selected = { grouping: Grouping; id: number; name: string; color: string };
@@ -335,8 +335,7 @@ function CategoryDetail({
   }, [all.txs, kind, selected, lookups, months, period]);
 
   const average = trend.reduce((s, v) => s + v, 0) / trend.length;
-  const categories =
-    selected.grouping === "category" ? [selected.id] : categoriesOf(lookups, selected.id);
+  const target = selected.grouping === "category" ? { categories: [selected.id] } : { macros: [selected.id] };
 
   return (
     <Gate on={[all]}>
@@ -357,7 +356,7 @@ function CategoryDetail({
           size="sm"
           onClick={() => {
             onClose();
-            openStatement({ period, kind, categories });
+            openStatement({ period, kind, ...target });
           }}
         >
           Ver no extrato <ArrowRight className="size-4" />

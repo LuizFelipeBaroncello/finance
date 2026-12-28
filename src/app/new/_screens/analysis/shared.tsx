@@ -13,10 +13,8 @@ import {
   shiftPeriod,
   type Period,
 } from "../../_lib/periods";
-import { NO_CATEGORY } from "../../_lib/stats";
 import type { Kind } from "../../_lib/types";
 import { Segmented } from "../../_ui/kit";
-import type { Lookups } from "../../_ui/tx-row";
 
 export type FlowKind = "debit" | "credit";
 
@@ -84,12 +82,6 @@ export function EyeToggle({
       <Icon className="size-4" />
     </button>
   );
-}
-
-/** Categorias de uma macro, para filtrar o extrato; NO_CATEGORY reúne as sem macro. */
-export function categoriesOf(lookups: Lookups, macroId: number): number[] {
-  const ids = lookups.categories.filter((c) => (c.macroId ?? NO_CATEGORY) === macroId).map((c) => c.id);
-  return macroId === NO_CATEGORY ? [...ids, NO_CATEGORY] : ids;
 }
 
 /** Nome do que está sendo comparado: "nov/26" ou "nov/26 até 24/11". */

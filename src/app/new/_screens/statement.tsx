@@ -8,6 +8,7 @@ import { useLookups, useProvisionalCount, useTransactions } from "../_data/queri
 import { dayTitle, periodRange } from "../_lib/periods";
 import { NO_CATEGORY, groupByDay, totals } from "../_lib/stats";
 import type { Kind } from "../_lib/types";
+import { Dot, macroColor } from "../_ui/category";
 import { CategoryPicker } from "../_ui/category-picker";
 import {
   Button,
@@ -32,7 +33,7 @@ import {
   searchStore,
   type Filter,
 } from "../_ui/tx-filter";
-import { TxRow } from "../_ui/tx-row";
+import { TxRow, type Lookups } from "../_ui/tx-row";
 import { openTx } from "../_ui/tx-sheet";
 
 export default function StatementScreen() {
@@ -51,7 +52,7 @@ export default function StatementScreen() {
   const list = useMemo(() => {
     const text = normalizeText(deferredSearch);
     return tx.txs.filter((t) => {
-      if (!matches(t, filter)) return false;
+      if (!matches(t, filter, lookups.macroOf)) return false;
       if (!text) return true;
       const haystack = [
         t.description,
@@ -66,7 +67,10 @@ export default function StatementScreen() {
   const sum = useMemo(() => totals(list), [list]);
   const days = useMemo(() => groupByDay(list), [list]);
   const active =
-    (filter.kind !== "all" ? 1 : 0) + filter.accounts.length + filter.categories.length;
+    (filter.kind !== "all" ? 1 : 0) +
+    filter.accounts.length +
+    filter.macros.length +
+    filter.categories.length;
 
   return (
     <>
@@ -208,13 +212,10 @@ const KIND_LABEL: Record<Kind, string> = {
   transfer: "Transferências",
 };
 
-function ActiveFilters({
-  filter,
-  lookups,
-}: {
-  filter: Filter;
-  lookups: ReturnType<typeof useLookups>;
-}) {
+const macroName = (lookups: Lookups, id: number) =>
+  id === NO_CATEGORY ? "Sem macro" : (lookups.macros.find((m) => m.id === id)?.name ?? "Macro");
+
+function ActiveFilters({ filter, lookups }: { filter: Filter; lookups: Lookups }) {
   const set = (p: Partial<Filter>) => filterStore.set({ ...filter, ...p });
   const chip = (key: string, label: string, clear: () => void) => (
     <Chip key={key} className="h-9 bg-n-card pr-3" onClick={clear} aria-label={`Remover filtro ${label}`}>
@@ -228,6 +229,17 @@ function ActiveFilters({
       {filter.accounts.map((id) =>
         chip(`a${id}`, lookups.account.get(id)?.name ?? "Conta", () =>
           set({ accounts: filter.accounts.filter((a) => a !== id) }),
+        ),
+      )}
+      {filter.macros.map((id) =>
+        chip(
+          `m${id}`,
+          filter.mode === "include"
+            ? macroName(lookups, id)
+            : id === NO_CATEGORY
+              ? "Com macro"
+              : `Sem ${macroName(lookups, id)}`,
+          () => set({ macros: filter.macros.filter((m) => m !== id) }),
         ),
       )}
       {filter.categories.map((id) =>
@@ -255,6 +267,15 @@ function FilterSheet({
   const set = (p: Partial<Filter>) => filterStore.set({ ...filter, ...p });
   const toggle = (list: number[], id: number) =>
     list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+  // Só as macros que têm categoria do tipo escolhido; as já marcadas ficam para poder desmarcar.
+  const macros = [...lookups.macros.map((m) => m.id), NO_CATEGORY].filter(
+    (id) =>
+      id === NO_CATEGORY ||
+      filter.macros.includes(id) ||
+      lookups.categories.some(
+        (c) => c.macroId === id && (filter.kind === "all" || c.type === filter.kind),
+      ),
+  );
 
   return (
     <Sheet
@@ -301,10 +322,10 @@ function FilterSheet({
           </div>
         </div>
         <div className="space-y-2">
-          <p className="text-[14px] font-medium text-n-ink-2">Categorias</p>
+          <p className="text-[14px] font-medium text-n-ink-2">Macros e categorias</p>
           <Segmented
             onCard
-            label="Como usar as categorias"
+            label="Como usar as macros e categorias"
             value={filter.mode}
             onChange={(mode) => set({ mode })}
             options={[
@@ -312,7 +333,18 @@ function FilterSheet({
               { value: "exclude", label: "Menos estas" },
             ]}
           />
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div role="group" aria-label="Macros" className="flex flex-wrap gap-2 pt-1">
+            {macros.map((id) => (
+              <Chip
+                key={id}
+                active={filter.macros.includes(id)}
+                onClick={() => set({ macros: toggle(filter.macros, id) })}
+              >
+                <Dot color={macroColor(lookups.macroIndex.get(id))} /> {macroName(lookups, id)}
+              </Chip>
+            ))}
+          </div>
+          <div role="group" aria-label="Categorias" className="flex flex-wrap gap-2 pt-1">
             <Chip
               active={filter.categories.includes(NO_CATEGORY)}
               onClick={() => set({ categories: toggle(filter.categories, NO_CATEGORY) })}

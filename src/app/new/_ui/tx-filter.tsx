@@ -12,22 +12,32 @@ export type Filter = {
   kind: Kind | "all";
   accounts: number[];
   categories: number[];
-  /** Mostra só as categorias escolhidas ou tudo menos elas. */
+  /** Macros inteiras, somadas às categorias; NO_CATEGORY é o que não tem macro. */
+  macros: number[];
+  /** Mostra só as macros e categorias escolhidas ou tudo menos elas. */
   mode: "include" | "exclude";
 };
 
-export const NO_FILTER: Filter = { kind: "all", accounts: [], categories: [], mode: "include" };
+export const NO_FILTER: Filter = {
+  kind: "all",
+  accounts: [],
+  categories: [],
+  macros: [],
+  mode: "include",
+};
 
 // Fora do componente para o filtro sobreviver a uma ida a outra tela.
 export const filterStore = createStore<Filter>(NO_FILTER);
 export const searchStore = createStore("");
 
-export function matches(tx: Tx, filter: Filter) {
+export function matches(tx: Tx, filter: Filter, macroOf: (categoryId: number) => number | null) {
   if (filter.kind !== "all" && tx.type !== filter.kind) return false;
   if (filter.accounts.length > 0 && !filter.accounts.includes(tx.accountId)) return false;
-  if (filter.categories.length > 0) {
+  if (filter.categories.length > 0 || filter.macros.length > 0) {
     const ids = tx.categoryIds.length ? tx.categoryIds : [NO_CATEGORY];
-    const hit = ids.some((id) => filter.categories.includes(id));
+    const hit = ids.some(
+      (id) => filter.categories.includes(id) || filter.macros.includes(macroOf(id) ?? NO_CATEGORY),
+    );
     if (hit !== (filter.mode === "include")) return false;
   }
   return true;
@@ -45,12 +55,13 @@ const KINDS: Kind[] = ["debit", "credit", "transfer"];
  * Endereço completo do recorte, para abrir em outra aba ou copiar. Dentro do app
  * o clique usa `openStatement`, sem passar pela URL.
  */
-function statementHref({ period, kind, accounts, categories, mode }: StatementTarget) {
+function statementHref({ period, kind, accounts, categories, macros, mode }: StatementTarget) {
   const q = new URLSearchParams();
   if (period) q.set("periodo", periodParam(period));
   if (kind && kind !== "all") q.set("tipo", kind);
   if (accounts?.length) q.set("contas", accounts.join("."));
   if (categories?.length) q.set("categorias", categories.join("."));
+  if (macros?.length) q.set("macros", macros.join("."));
   if (mode === "exclude") q.set("menos", "1");
   return `${PATH}?${q}`;
 }
@@ -58,7 +69,7 @@ function statementHref({ period, kind, accounts, categories, mode }: StatementTa
 /** Aplica o recorte que veio no endereço e o limpa, para não valer de novo ao recarregar. */
 export function applyStatementQuery() {
   const q = new URLSearchParams(window.location.search);
-  if (![...q.keys()].some((k) => ["periodo", "tipo", "contas", "categorias"].includes(k))) return;
+  if (![...q.keys()].some((k) => ["periodo", "tipo", "contas", "categorias", "macros"].includes(k))) return;
   const ids = (key: string) =>
     (q.get(key) ?? "").split(".").filter((s) => /^\d+$/.test(s)).map(Number);
   const period = parsePeriod(q.get("periodo"));
@@ -68,6 +79,7 @@ export function applyStatementQuery() {
     kind: KINDS.find((k) => k === q.get("tipo")) ?? "all",
     accounts: ids("contas"),
     categories: ids("categorias"),
+    macros: ids("macros"),
     mode: q.get("menos") === "1" ? "exclude" : "include",
   });
   window.history.replaceState(null, "", PATH);

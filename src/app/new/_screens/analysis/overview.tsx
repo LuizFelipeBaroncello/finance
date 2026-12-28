@@ -29,7 +29,7 @@ import { BigMoney, Card, Empty, Gate, Money, Segmented, Skeleton, useFormat } fr
 import { PeriodNav, usePeriod } from "../../_ui/page";
 import { StatementLink, openStatement } from "../../_ui/tx-filter";
 import type { Lookups } from "../../_ui/tx-row";
-import { Delta, categoriesOf, comparisonLabel, usePeriodPair } from "./shared";
+import { Delta, comparisonLabel, usePeriodPair } from "./shared";
 
 export function Overview() {
   const [period, setPeriod] = usePeriod();
@@ -213,7 +213,7 @@ function Result({
 
 function WhereItWent({ period, txs, lookups }: { period: Period; txs: Tx[]; lookups: Lookups }) {
   const fmt = useFormat();
-  const parts = useMemo<(Part & { categories: number[] })[]>(() => {
+  const parts = useMemo<(Part & { macro: number })[]>(() => {
     const byMacro = rollUpToMacro(sumByCategory(txs, "debit"), lookups.macroOf);
     // Na ordem do cadastro: a cor e o lugar de cada macro não mudam entre meses.
     return [
@@ -222,14 +222,14 @@ function WhereItWent({ period, txs, lookups }: { period: Period; txs: Tx[]; look
         label: m.name,
         value: byMacro.get(m.id) ?? 0,
         color: macroColor(i),
-        categories: categoriesOf(lookups, m.id),
+        macro: m.id,
       })),
       {
         key: "none",
         label: "Sem macro",
         value: byMacro.get(NO_CATEGORY) ?? 0,
         color: NEUTRAL,
-        categories: categoriesOf(lookups, NO_CATEGORY),
+        macro: NO_CATEGORY,
       },
     ].filter((p) => p.value > 0);
   }, [txs, lookups]);
@@ -247,7 +247,7 @@ function WhereItWent({ period, txs, lookups }: { period: Period; txs: Tx[]; look
               <li key={p.key} className="flex h-12 items-center gap-3 text-[15px]">
                 <Dot color={p.color} className="size-3" />
                 <span className="min-w-0 flex-1 truncate font-medium">{p.label}</span>
-                <StatementLink to={{ period, kind: "debit", categories: p.categories }}>{fmt.brl(p.value)}</StatementLink>
+                <StatementLink to={{ period, kind: "debit", macros: [p.macro] }}>{fmt.brl(p.value)}</StatementLink>
                 <span className="w-12 text-right text-n-ink-2">{percent(p.value / total)}</span>
               </li>
             ))}
