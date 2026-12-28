@@ -5,7 +5,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { ChevronRight, RotateCw } from "lucide-react";
 import { MASK, useCurrencyVisibility } from "@/lib/currency";
 import { cn } from "@/lib/utils";
-import { brl, centsFromInput, compact, formatAmount } from "../_lib/money";
+import { brl, brlWhole, centsFromInput, compact, formatAmount } from "../_lib/money";
 
 /* ── Valores ────────────────────────────────────────────────────────────── */
 
@@ -40,6 +40,7 @@ export function useFormat() {
   return {
     hidden,
     brl: (v: number) => (hidden ? MASK : brl(v)),
+    whole: (v: number) => (hidden ? "R$ ••" : brlWhole(v)),
     compact: (v: number) => (hidden ? "••" : compact(v)),
   };
 }

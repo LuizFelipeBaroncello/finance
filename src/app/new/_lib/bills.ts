@@ -120,10 +120,12 @@ export function totalsOf(cells: Cell[]): MonthTotals {
   return { ...t, out, net: t.in - out };
 }
 
+export type GridRow = { bill: Bill; cells: Cell[]; total: number };
+
 export type YearGrid = {
   months: string[];
-  out: { bill: Bill; cells: Cell[]; total: number }[];
-  in: { bill: Bill; cells: Cell[]; total: number }[];
+  out: GridRow[];
+  in: GridRow[];
   totals: MonthTotals[];
   year: MonthTotals;
 };
@@ -143,13 +145,35 @@ export function yearGrid(data: BillData, year: number, txs: Tx[], today: string)
     .filter((r) => activeMonths(r.cells) > 0)
     // As de todo mês primeiro e as de poucos meses no fim; no empate, fica a ordem do vencimento.
     .sort((a, b) => activeMonths(b.cells) - activeMonths(a.cells));
-  return {
-    months,
-    out: rows.filter((r) => r.bill.direction === "out"),
-    in: rows.filter((r) => r.bill.direction === "in"),
-    totals: months.map((_, i) => totalsOf(rows.map((r) => r.cells[i]))),
-    year: totalsOf(rows.flatMap((r) => r.cells)),
-  };
+  return gridOf(months, rows);
+}
+
+const gridOf = (months: string[], rows: GridRow[]): YearGrid => ({
+  months,
+  out: rows.filter((r) => r.bill.direction === "out"),
+  in: rows.filter((r) => r.bill.direction === "in"),
+  totals: months.map((_, i) => totalsOf(rows.map((r) => r.cells[i]))),
+  year: totalsOf(rows.flatMap((r) => r.cells)),
+});
+
+/** A grade e as somas como seriam se estas contas não existissem. */
+export function withoutBills(grid: YearGrid, ids: ReadonlySet<number>): YearGrid {
+  return gridOf(grid.months, [...grid.out, ...grid.in].filter((r) => !ids.has(r.bill.id)));
+}
+
+/** `by` é a coluna: a posição do mês ou o total do ano. */
+export type GridSort = { by: number | "year"; dir: "desc" | "asc" };
+
+/** Quem não acontece na coluna fica no fim nos dois sentidos; no empate, vale a ordem da grade. */
+export function sortRows(rows: GridRow[], sort: GridSort | null): GridRow[] {
+  if (!sort) return rows;
+  const { by, dir } = sort;
+  const at = (r: GridRow) => (by === "year" ? r.cells : [r.cells[by]]);
+  const value = (r: GridRow) => at(r).reduce((s, c) => s + c.value, 0);
+  const blank = (r: GridRow) => Number(!at(r).some(happens));
+  return [...rows].sort(
+    (a, b) => blank(a) - blank(b) || (dir === "desc" ? value(b) - value(a) : value(a) - value(b)),
+  );
 }
 
 /* ── Vínculo com o extrato ──────────────────────────────────────────────── */

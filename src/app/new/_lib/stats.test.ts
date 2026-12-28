@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brl, centsFromInput, compact, niceMax, niceSpan, parseDecimal, percent } from "./money";
+import { brl, brlWhole, centsFromInput, compact, niceMax, niceSpan, parseDecimal, percent } from "./money";
 import { NO_CATEGORY, change, cumulative, groupByDay, rollUpToMacro, sumByCategory, sumByDate, totals } from "./stats";
 import type { Kind, Tx } from "./types";
 
@@ -79,6 +79,9 @@ describe("dinheiro", () => {
     expect(compact(850.4)).toBe("R$ 850");
     expect(compact(-850)).toBe("−R$ 850");
     expect(compact(999_600)).toBe("R$ 1\u00a0mi");
+    expect(brlWhole(12_400.6)).toBe("R$ 12.401");
+    expect(brlWhole(-736)).toBe("−R$ 736");
+    expect(brlWhole(-0.3)).toBe("R$ 0");
     expect(percent(0.0735)).toBe("7,4%");
     expect(percent(0.426)).toBe("43%");
   });

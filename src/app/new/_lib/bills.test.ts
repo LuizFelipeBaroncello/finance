@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoMatches, candidatesFor, cellKey, cellsOf, dueDateOf, dueNow, linkedIds, yearGrid, type Bill, type BillData, type BillMonth } from "./bills";
+import { autoMatches, candidatesFor, cellKey, cellsOf, dueDateOf, dueNow, linkedIds, sortRows, withoutBills, yearGrid, type Bill, type BillData, type BillMonth } from "./bills";
 import type { Tx } from "./types";
 
 const today = "2026-06-10";
@@ -74,6 +74,40 @@ describe("grade do ano", () => {
     expect(grid.out.map((r) => r.bill.id)).toEqual([2, 5, 4, 3, 1]);
     expect(grid.in.map((r) => r.bill.id)).toEqual([7, 6]);
     expect(grid.totals[2].out).toBe(1000);
+  });
+
+  it("sem uma conta, as somas são as de quem nunca a teve", () => {
+    const light = bill({});
+    const music = bill({ id: 2, name: "Spotify", amount: 32, payment: "card" });
+    const salary = bill({ id: 3, name: "Salário", direction: "in", amount: 5000 });
+    const full = yearGrid(data([light, music, salary]), 2026, [], today);
+    expect(withoutBills(full, new Set([2]))).toEqual(yearGrid(data([light, salary]), 2026, [], today));
+    expect(withoutBills(full, new Set([3])).year).toMatchObject({ in: 0, out: 232 * 12, net: -232 * 12 });
+    expect(withoutBills(full, new Set())).toEqual(full);
+    expect(full.out).toHaveLength(2);
+  });
+
+  it("ordena pelo ano ou por um mês; quem não acontece no mês fica no fim", () => {
+    const { out } = yearGrid(
+      data(
+        [
+          bill({ id: 1, name: "Luz", amount: 100 }),
+          bill({ id: 2, name: "Condomínio", amount: 700 }),
+          bill({ id: 3, name: "IPVA", amount: 610, months: [2, 3, 4] }),
+          bill({ id: 4, name: "Internet", amount: 100 }),
+        ],
+        [own({ billId: 2, skipped: true })],
+      ),
+      2026, [], today,
+    );
+    const ids = (sort: Parameters<typeof sortRows>[1]) => sortRows(out, sort).map((r) => r.bill.id);
+    expect(ids(null)).toEqual([1, 2, 4, 3]);
+    expect(ids({ by: "year", dir: "desc" })).toEqual([2, 3, 1, 4]);
+    expect(ids({ by: "year", dir: "asc" })).toEqual([1, 4, 3, 2]);
+    expect(ids({ by: 1, dir: "desc" })).toEqual([2, 3, 1, 4]);
+    expect(ids({ by: 5, dir: "desc" })).toEqual([1, 4, 2, 3]);
+    expect(ids({ by: 5, dir: "asc" })).toEqual([1, 4, 2, 3]);
+    expect(out.map((r) => r.bill.id)).toEqual([1, 2, 4, 3]);
   });
 
   it("dia 31 cai no fim do mês curto", () => {

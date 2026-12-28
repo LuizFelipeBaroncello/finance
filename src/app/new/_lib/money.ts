@@ -11,6 +11,12 @@ export function brl(value: number) {
   return `${value < 0 ? "−" : ""}R$ ${full.format(Math.abs(value))}`;
 }
 
+/** Sem centavos, para tabelas densas: "R$ 1.235". */
+export function brlWhole(value: number) {
+  const abs = whole.format(Math.abs(value));
+  return `${value < 0 && abs !== "0" ? "−" : ""}R$ ${abs}`;
+}
+
 /**
  * Para eixos e rótulos apertados: "R$ 850", "R$ 12,4 mil", "R$ 1,2 mi". Só o
  * espaço depois do "R$" quebra linha, para "mil" nunca ficar sozinho.
@@ -20,7 +26,7 @@ export function compact(value: number) {
   const sign = value < 0 ? "−" : "";
   if (abs >= 999_500) return `${sign}R$ ${oneDecimal.format(abs / 1_000_000)}\u00a0mi`;
   if (abs >= 10_000) return `${sign}R$ ${oneDecimal.format(abs / 1_000)}\u00a0mil`;
-  return `${sign}R$ ${whole.format(abs)}`;
+  return brlWhole(value);
 }
 
 export function percent(ratio: number) {
