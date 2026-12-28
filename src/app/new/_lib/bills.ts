@@ -23,6 +23,8 @@ export type Bill = {
   notify: boolean;
   /** Custo fixo: o pagamento não desconta do uso livre. */
   fixed: boolean;
+  /** Conta da casa: entra na divisão com quem mora junto. */
+  house: boolean;
 };
 
 /** O que é próprio de um mês. */

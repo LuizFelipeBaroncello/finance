@@ -17,6 +17,7 @@ import { cellKey, cellsOf, dueNow, linkedIds, type BillData } from "../_lib/bill
 import type { FreeSpendingPlan, PlannedExpense } from "../_lib/free-spending";
 import { computeFreeSpending, HISTORY_DAYS } from "../_lib/free-spending";
 import type { PeriodGoal } from "../_lib/goals";
+import type { HouseSplit } from "../_lib/house-split";
 import type { Allocation, BufferEntry } from "../_lib/month-plan";
 import type { HomePosition } from "../_lib/next-home";
 import { addDays, type Range } from "../_lib/periods";
@@ -45,6 +46,7 @@ export const keys = {
   goals: ["goals"] as const,
   periodGoals: ["period-goals"] as const,
   bills: ["bills"] as const,
+  houseSplit: ["house-split"] as const,
   allocations: ["allocations"] as const,
   buffer: ["buffer"] as const,
   assets: ["assets"] as const,
@@ -560,6 +562,7 @@ export const billsQuery = queryOptions({
         matchText: b.match_text ?? "",
         notify: b.notify,
         fixed: b.is_fixed,
+        house: b.is_house,
       })),
       months: new Map(
         months.map((m) => {
@@ -619,6 +622,21 @@ export const bufferQuery = queryOptions({
   },
 });
 
+export const houseSplitQuery = queryOptions({
+  queryKey: keys.houseSplit,
+  queryFn: async (): Promise<HouseSplit | null> => {
+    const row = await maybe(db().from("house_split").select("*").maybeSingle());
+    return (
+      row && {
+        mySalary: Number(row.my_salary),
+        partnerName: row.partner_name,
+        partnerSalary: Number(row.partner_salary),
+      }
+    );
+  },
+});
+
+export const useHouseSplit = () => useQuery(houseSplitQuery);
 export const useBills = () => useQuery(billsQuery);
 /** Contas de uma sequência de meses (YYYY-MM) com o extrato em volta, para os vínculos. */
 export function useBillCells(months: string[]) {

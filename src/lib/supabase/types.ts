@@ -1306,6 +1306,7 @@ export type Database = {
           match_text: string | null
           notify: boolean
           is_fixed: boolean
+          is_house: boolean
           created_at: string
           updated_at: string
         }
@@ -1324,6 +1325,7 @@ export type Database = {
           match_text?: string | null
           notify?: boolean
           is_fixed?: boolean
+          is_house?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -1342,6 +1344,7 @@ export type Database = {
           match_text?: string | null
           notify?: boolean
           is_fixed?: boolean
+          is_house?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -1733,6 +1736,40 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "wealth_snapshot_client_id_fkey"
+            columns: ["client_id"]
+            referencedRelation: "client"
+            referencedColumns: ["client_id"]
+          }
+        ]
+      }
+      house_split: {
+        Row: {
+          client_id: number
+          my_salary: number
+          partner_name: string
+          partner_salary: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: number
+          my_salary: number
+          partner_name: string
+          partner_salary: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: number
+          my_salary?: number
+          partner_name?: string
+          partner_salary?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "house_split_client_id_fkey"
             columns: ["client_id"]
             referencedRelation: "client"
             referencedColumns: ["client_id"]

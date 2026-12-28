@@ -9,6 +9,7 @@ import { cellKey, type Bill, type BillData, type BillMonth, type Match } from ".
 import type { PastedBill } from "../_lib/bills-paste";
 import type { FreeSpendingPlan } from "../_lib/free-spending";
 import type { PeriodGoal } from "../_lib/goals";
+import type { HouseSplit } from "../_lib/house-split";
 import type { Allocation } from "../_lib/month-plan";
 import type { HomePosition } from "../_lib/next-home";
 import type { Snapshot } from "../_lib/wealth-history";
@@ -264,6 +265,7 @@ const toBillRow = (b: BillDraft) => ({
   match_text: b.matchText.trim() || null,
   notify: b.notify,
   is_fixed: b.fixed,
+  is_house: b.direction === "out" && b.house,
 });
 
 export const saveBill = (qc: QueryClient, id: number | null, draft: BillDraft) =>
@@ -327,7 +329,7 @@ export async function createPastedBills(qc: QueryClient, pasted: PastedBill[]) {
       .from("planned_bill")
       .insert(
         pasted.map((p) => ({
-          ...toBillRow({ ...p, categoryId: null, matchText: "", notify: true, fixed: true }),
+          ...toBillRow({ ...p, categoryId: null, matchText: "", notify: true, fixed: true, house: false }),
           client_id,
         })),
       )
@@ -339,6 +341,30 @@ export async function createPastedBills(qc: QueryClient, pasted: PastedBill[]) {
     ),
   );
   if (months.length > 0) await ok(db().from("planned_bill_month").insert(months));
+}
+
+/** Inverte a marca "conta da casa" destas contas. */
+export async function toggleHouseBills(bills: Bill[]) {
+  for (const house of [true, false]) {
+    const ids = bills.filter((b) => b.house !== house).map((b) => b.id);
+    if (ids.length > 0) await ok(db().from("planned_bill").update({ is_house: house }).in("planned_bill_id", ids));
+  }
+}
+
+export async function saveHouseSplit(qc: QueryClient, s: HouseSplit) {
+  await ok(
+    db()
+      .from("house_split")
+      .upsert(
+        {
+          client_id: await clientId(qc),
+          my_salary: s.mySalary,
+          partner_name: s.partnerName,
+          partner_salary: s.partnerSalary,
+        },
+        { onConflict: "client_id" },
+      ),
+  );
 }
 
 /* ── Plano do mês e caixa buffer ────────────────────────────────────────── */

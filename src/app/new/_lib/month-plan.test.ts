@@ -5,7 +5,7 @@ import type { Category, Tx } from "./types";
 
 const today = "2026-06-15";
 const bill = (p: Partial<Bill>): Bill => ({
-  id: 1, direction: "out", name: "Aluguel", amount: 1500, dueDay: 5, payment: "debit", months: [], start: "2026-05", end: null, categoryId: null, matchText: "", notify: true, fixed: true, ...p,
+  id: 1, direction: "out", name: "Aluguel", amount: 1500, dueDay: 5, payment: "debit", months: [], start: "2026-05", end: null, categoryId: null, matchText: "", notify: true, fixed: true, house: false, ...p,
 });
 const bills = [bill({}), bill({ id: 2, name: "Internet", amount: 100, dueDay: 20 }), bill({ id: 3, name: "Salário", direction: "in", amount: 6000, dueDay: 1 })];
 const own: BillMonth[] = [

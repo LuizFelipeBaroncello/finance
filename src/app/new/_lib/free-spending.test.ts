@@ -58,7 +58,7 @@ describe("uso livre", () => {
 
 describe("uso livre desde 2027: só conta fixa fica de fora", () => {
   const bill = (p: Partial<Bill>): Bill => ({
-    id: 1, direction: "out", name: "Condomínio", amount: 700, dueDay: 10, payment: "debit", months: [], start: "2027-01", end: null, categoryId: null, matchText: "", notify: true, fixed: true, ...p,
+    id: 1, direction: "out", name: "Condomínio", amount: 700, dueDay: 10, payment: "debit", months: [], start: "2027-01", end: null, categoryId: null, matchText: "", notify: true, fixed: true, house: false, ...p,
   });
   const own = (p: Partial<BillMonth>): BillMonth => ({ billId: 1, month: "2027-01", amount: null, skipped: false, paid: false, txId: null, ...p });
   const jan = (list: Bill[], txs: Tx[], months: BillMonth[] = []) => {

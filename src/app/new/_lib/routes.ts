@@ -12,6 +12,7 @@ export const STATIC_SLUGS: string[][] = [
   ["planejar"],
   ["planejar", "ano"],
   ["planejar", "livre"],
+  ["planejar", "dividir"],
   ["planejar", "metas"],
   ["planejar", "periodos"],
   ["proximo"],

@@ -398,6 +398,7 @@ export function BillSheet({
         matchText: "",
         notify: true,
         fixed: true,
+        house: false,
       },
   );
   const [day, setDay] = useState(String(draft.dueDay));
@@ -513,6 +514,14 @@ export function BillSheet({
             }
             checked={draft.fixed}
             onChange={(fixed) => patch({ fixed })}
+          />
+        )}
+        {!incoming && (
+          <Toggle
+            label="Conta da casa"
+            hint="Entra na divisão pelos salários, na aba Dividir"
+            checked={draft.house}
+            onChange={(house) => patch({ house })}
           />
         )}
         <div className="space-y-3">
